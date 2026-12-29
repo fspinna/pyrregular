@@ -1,4 +1,7 @@
+import sys
+import warnings
 from copy import deepcopy
+from pathlib import Path
 
 import numba as nb
 import numpy as np
@@ -47,6 +50,45 @@ def remove_fill_values_from_time_idx(
     return out
 
 
+_PACKAGE_DIR = str(Path(__file__).resolve().parent)
+
+
+def _user_stacklevel():
+    """stacklevel of the first caller outside pyrregular, so a warning points to
+    the user's line and not to pyrregular's internals."""
+    frame, level = sys._getframe(1), 1
+    while frame is not None and frame.f_code.co_filename.startswith(_PACKAGE_DIR):
+        frame, level = frame.f_back, level + 1
+    return level
+
+
+def _time_scale(time_id, index_scale=None, normalize_time=False):
+    """Factor that turns time_id into the float times returned by to_dense.
+
+    An explicit index_scale is used as given. Otherwise datetimes become seconds,
+    whatever their unit. Numeric times are still multiplied by 1e-9 (a factor meant
+    for nanosecond datetimes), with a FutureWarning: from 0.6 they will be returned
+    unchanged. normalize_time rescales the times anyway, so it does not warn.
+    """
+    if index_scale is not None:
+        return index_scale
+    dtype = np.asarray(time_id).dtype
+    if dtype.kind == "M":
+        unit, count = np.datetime_data(dtype)
+        return count * (np.timedelta64(1, unit) / np.timedelta64(1, "s"))
+    if not normalize_time:
+        warnings.warn(
+            "time_id is numeric, and the default index_scale multiplies it by 1e-9 "
+            "(a conversion meant for nanosecond datetimes). From pyrregular 0.6 "
+            "numeric times will be returned unchanged. Pass index_scale=1 to get "
+            "them unchanged now, or index_scale=1e-9 to keep the current values; "
+            "either silences this warning.",
+            FutureWarning,
+            stacklevel=_user_stacklevel(),
+        )
+    return 1e-9
+
+
 def _reset_time_index(
     arr: sparse.COO,
     time_id: np.ndarray,
@@ -54,11 +96,12 @@ def _reset_time_index(
     ts_idx=0,
     signal_idx=1,
     time_idx=-1,
-    index_scale=1e-9,
+    index_scale=None,
     absolute_time=True,
     concatenate_time=False,
     normalize_time=False,
 ):
+    index_scale = _time_scale(time_id, index_scale, normalize_time)
     new_coords = remove_fill_values_from_time_idx(
         np.ascontiguousarray(arr.coords),
         ts_level=ts_level,

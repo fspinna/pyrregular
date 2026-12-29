@@ -542,3 +542,36 @@ def test_read_csv_missing_static_across_reader_chunks(tmp_path):
     )
     assert da.shape == (2, 1, 1500)
     assert da["ts_id"].values.tolist() == ["a", "b"]
+
+
+def test_to_dense_numeric_time_default_warns_and_keeps_values(da):
+    # numeric times: the default still multiplies by 1e-9 in 0.5, with a FutureWarning
+    with pytest.warns(FutureWarning, match="index_scale") as record:
+        _, T = da.irr.to_dense()
+    assert record[0].filename == __file__  # points to the caller, not to pyrregular
+    _, T_old = da.irr.to_dense(index_scale=1e-9)
+    np.testing.assert_array_equal(T, T_old)
+
+
+def test_to_dense_explicit_index_scale_or_normalize_time_does_not_warn(da):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        da.irr.to_dense(index_scale=1)
+        da.irr.to_dense(normalize_time=True)
+
+
+@pytest.mark.parametrize("unit", ["s", "ms", "us", "ns"])
+def test_to_dense_datetimes_become_seconds_whatever_the_unit(da, unit):
+    start = np.datetime64("2023-01-01T00:00:00", unit)
+    times = (
+        start
+        + np.array([0, 1, 2, 10, 20]).astype(f"timedelta64[{unit}]")
+        * {"s": 1, "ms": 1000, "us": 10**6, "ns": 10**9}[unit]
+    )
+    dt = da.assign_coords(time_id=times)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        _, T = dt.irr.to_dense(absolute_time=False)
+    # series a at 0, 1, 2 s; series b at 10, 20 s (relative: 0, 10)
+    np.testing.assert_array_equal(T[0, 0], [0.0, 1.0, 2.0])
+    np.testing.assert_array_equal(T[1, 0, :2], [0.0, 10.0])
