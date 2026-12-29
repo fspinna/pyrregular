@@ -10,7 +10,13 @@ configs:
     task: classification # classification, regression
     split: split
     target: productivity_binary
+    exclude_from_features:
+      - productivity_class  # the class label as text
+      - productivity_numerical  # the class is this value > 0.75
   regression:
     task: regression
     split: split
     target: productivity_numerical
+    exclude_from_features:
+      - productivity_binary  # the target > 0.75
+      - productivity_class  # the target > 0.75, as text

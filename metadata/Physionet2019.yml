@@ -18,7 +18,11 @@ configs:
     task: classification
     split: split_default
     target: class_default
+    exclude_from_features:
+      - set  # the challenge set (a, b): it is the split
   regression:
     task: regression
     split: split_default
     target: Age
+    exclude_from_features:
+      - set  # the challenge set (a, b): it is the split

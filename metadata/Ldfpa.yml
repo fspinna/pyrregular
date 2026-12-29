@@ -14,7 +14,10 @@ configs:
     task: classification
     split: split_default
     target: Activity
+    exclude_from_features:
+      - Activity_Name  # the class label as text
   regression:
     task: regression
     split: split_default
     target: avg_speed
+    exclude_from_features: []

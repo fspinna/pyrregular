@@ -10,3 +10,5 @@ configs:
     task: classification
     split: split_default
     target: class_default
+    exclude_from_features:
+      - class  # the class label as text

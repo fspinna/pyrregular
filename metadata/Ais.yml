@@ -10,7 +10,11 @@ configs:
     task: classification
     split: split_default
     target: class_default
+    exclude_from_features:
+      - length  # the class is the vessel length in three bins
   regression:
     task: regression
     split: split_default
     target: length
+    exclude_from_features:
+      - class_default  # the vessel length in three bins

@@ -11,7 +11,15 @@ configs:
     task: classification
     split: split_default
     target: class_default
+    exclude_from_features:
+      - class_labels  # the class name as text
+      - skewness  # the classes are defined by it (it is the regression target)
+      - split  # the split as a number
   regression:
     task: regression
     split: split_default
     target: skewness
+    exclude_from_features:
+      - class_default  # the class is defined by the skewness
+      - class_labels  # the class is defined by the skewness
+      - split  # the split as a number

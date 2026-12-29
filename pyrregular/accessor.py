@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import pandas as pd
 import sparse
@@ -132,6 +134,39 @@ class IrregularAccessor:
     def get_task_target_and_split(self, task="default"):
         task = self.get_task(task)
         return self._da[task["target"]].data, self._da[task["split"]].data
+
+    def get_static_features(self, task="default"):
+        """Per-series columns that are safe to use as features for a task.
+
+        A DataFrame with one row per series (index ``ts_id``) and one column per
+        per-series coordinate, without the task's target, the split columns and
+        the columns in the task's ``exclude_from_features`` (the target in another
+        form, or information that reveals it). The columns stay available as
+        coordinates of the array.
+
+        Files built before ``exclude_from_features`` existed (data-v1) carry no
+        such list: a warning says so, and only target and splits are removed.
+        """
+        configs = self._da.attrs["configs"]
+        config = configs[task]
+        if "exclude_from_features" not in config:
+            warnings.warn(
+                f"the {task!r} task of this dataset has no exclude_from_features "
+                "list (the file predates it), so columns that give the target away "
+                "may be among the returned features: check them before use.",
+                UserWarning,
+                stacklevel=2,
+            )
+        excluded = set(config.get("exclude_from_features", []))
+        excluded.add(config.get("target"))
+        excluded.update(c.get("split") for c in configs.values())
+        columns = {
+            name: coord.values
+            for name, coord in self._da.coords.items()
+            if coord.dims == ("ts_id",) and name != "ts_id" and name not in excluded
+        }
+        index = pd.Index(self._da["ts_id"].values, name="ts_id")
+        return pd.DataFrame(columns, index=index)
 
     def reset_time_index(
         self,

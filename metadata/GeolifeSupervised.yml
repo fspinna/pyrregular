@@ -14,11 +14,18 @@ configs:
     task: classification
     split: split_default
     target: class_default
+    exclude_from_features:
+      - label  # the class label as text
+      - class_simplified  # a coarser form of the class (target of simplified_classification)
   simplified_classification:
     task: classification
     split: split_default
     target: class_simplified
+    exclude_from_features:
+      - class_default  # the simplified class is derived from it
+      - label  # the simplified class is derived from it
   regression:
     task: regression
     split: split_default
     target: avg_speed
+    exclude_from_features: []

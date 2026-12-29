@@ -15,10 +15,12 @@ configs:
     task: classification
     split: split_default
     target: species
+    exclude_from_features: []
   regression:
     task: regression
     split: split_default
     target: avg_speed
+    exclude_from_features: []
 #  infer_colony:
 #    task: classification # classification, regression
 #    split: split_colony

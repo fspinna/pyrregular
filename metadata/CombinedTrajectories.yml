@@ -10,7 +10,10 @@ configs:
     task: classification
     split: split_default
     target: class_default
+    exclude_from_features:
+      - individual_id  # the class is the individual
   regression:
     task: regression
     split: split_default
     target: avg_speed
+    exclude_from_features: []

@@ -703,3 +703,132 @@ def test_irr_sel_rejects_unknown_labels_and_dimensions(da):
         da.irr.sel(ts_id=["zzz"])
     with pytest.raises(ValueError, match="not a dimension"):
         da.irr.sel(label="x")
+
+
+# --- task configs -----------------------------------------------------------
+
+
+@pytest.fixture
+def da_tasks(tmp_path):
+    """Four series with per-series columns: a target, its text form, a split
+    and an ordinary feature."""
+    rows = [
+        (f"s{i}", "x", t, float(i + t), i % 2, ["no", "yes"][i % 2], split, 10 * i)
+        for i, split in enumerate(["train", "train", "test", "test"])
+        for t in (1, 2)
+    ]
+    columns = ["ts_id", "signal_id", "time_id", "value_id", "y", "y_text", "s", "age"]
+    path = tmp_path / "tasks.csv"
+    pd.DataFrame(rows, columns=columns).to_csv(path, index=False)
+    configs = {
+        "default": {
+            "task": "classification",
+            "target": "y",
+            "split": "s",
+            "exclude_from_features": ["y_text"],
+        }
+    }
+    return read_csv(
+        path,
+        dims={"ts_id": ["y", "y_text", "s", "age"], "signal_id": [], "time_id": []},
+        time_index_as_datetime=False,
+        attrs={"configs": configs},
+    )
+
+
+def test_metadata_task_configs_are_valid():
+    from pyrregular.data_utils import list_metadata_files
+    from pyrregular.io_utils import load_yaml
+    from pyrregular.task_configs import validate_configs
+
+    files = list_metadata_files()
+    assert len(files) >= 38
+    for file in files:
+        configs = load_yaml(file)["configs"]
+        try:
+            validate_configs(configs)
+        except ValueError as e:
+            pytest.fail(f"{file}: {e}")
+        for name, config in configs.items():
+            if "target" in config:  # an explicit list, even when empty
+                assert "exclude_from_features" in config, (file, name)
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        ({"task": "clustering"}, "task must be one of"),
+        ({"target": None}, "target is required"),
+        ({"split": None}, "split is required"),
+        ({"level": "batch"}, "level must be one of"),
+        ({"targets": "y"}, "unknown field"),
+        ({"segment": "seg"}, "segment is only for forecasting"),
+        ({"exclude_from_features": "y_text"}, "must be a list"),
+        ({"exclude_from_features": ["y"]}, "always excluded"),
+        ({"exclude_from_features": ["a", "a"]}, "twice"),
+    ],
+)
+def test_validate_configs_reports_schema_problems(change, message):
+    from pyrregular.task_configs import validate_configs
+
+    config = {"task": "classification", "target": "y", "split": "s", **change}
+    with pytest.raises(ValueError, match=message):
+        validate_configs({"default": config})
+
+
+def test_validate_configs_accepts_the_other_task_kinds():
+    from pyrregular.task_configs import validate_configs
+
+    validate_configs(
+        {
+            "default": {"task": "other"},
+            "forecast": {"task": "forecasting", "segment": "segment", "split": None},
+            "anomalies": {
+                "task": "classification",
+                "target": "is_anomaly",
+                "split": "s",
+                "level": "observation",
+            },
+        }
+    )
+    with pytest.raises(ValueError, match='no "default" config'):
+        validate_configs({"regression": {"task": "other"}})
+    with pytest.raises(ValueError, match="segment is required"):
+        validate_configs({"default": {"task": "forecasting"}})
+
+
+def test_validate_configs_against_the_data(da_tasks):
+    from pyrregular.task_configs import validate_configs
+
+    configs = da_tasks.attrs["configs"]
+    validate_configs(configs, da_tasks)
+    for change, message in [
+        ({"target": "missing"}, "target 'missing' is not a coordinate"),
+        ({"exclude_from_features": ["nope"]}, "'nope' is not a coordinate"),
+        ({"target": "time_id"}, "must be a per-series coordinate"),
+        (
+            {"split": "y_text", "exclude_from_features": []},
+            "only \\['train', 'test'\\] are allowed",
+        ),
+    ]:
+        with pytest.raises(ValueError, match=message):
+            validate_configs({"default": {**configs["default"], **change}}, da_tasks)
+
+
+def test_get_static_features(da_tasks):
+    features = da_tasks.irr.get_static_features()
+    # target, split and the excluded text form of the target are left out
+    assert list(features.columns) == ["age"]
+    assert features.index.name == "ts_id"
+    assert features.index.tolist() == ["s0", "s1", "s2", "s3"]
+    assert features["age"].tolist() == [0, 10, 20, 30]
+    assert "y_text" in da_tasks.coords  # still available as a coordinate
+
+
+def test_get_static_features_warns_without_an_exclusion_list(da_tasks):
+    # files built before exclude_from_features existed (data-v1)
+    del da_tasks.attrs["configs"]["default"]["exclude_from_features"]
+    with pytest.warns(UserWarning, match="no exclude_from_features") as record:
+        features = da_tasks.irr.get_static_features()
+    assert record[0].filename == __file__
+    assert list(features.columns) == ["y_text", "age"]

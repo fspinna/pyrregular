@@ -12,7 +12,12 @@ configs:
     task: classification
     split: split
     target: y_true
+    exclude_from_features:
+      - Mortality  # same as the target
+      - Length of Stay  # outcome, known only after the stay
   regression:
     task: regression
     split: split
     target: Age_fix
+    exclude_from_features:
+      - Age  # the target before the de-identification fix
