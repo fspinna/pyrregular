@@ -1,4 +1,5 @@
 import ast
+import warnings
 from datetime import datetime, timedelta, timezone
 from os import PathLike
 from pathlib import Path
@@ -193,7 +194,7 @@ def _check_static(keys, id_name, static_names, hint):
             )
 
 
-def read_csv(
+def read_csv_legacy(
     filenames: str | list | dict,
     ts_id: str = "ts_id",
     signal_id="signal_id",
@@ -206,6 +207,15 @@ def read_csv(
     attrs=None,
     **kwargs,
 ):
+    """The original row-by-row implementation of `read_csv` (two passes over the
+    input, one Python step per row). Deprecated: same result as `read_csv`, much
+    slower; kept for comparison and will be removed in a later release."""
+    warnings.warn(
+        "read_csv_legacy is deprecated and will be removed; use read_csv, which "
+        "gives the same result.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     if attrs is None:
         attrs = {}
 
@@ -343,6 +353,247 @@ def read_csv(
             xarr[coord].values = np.array(
                 [np.nan if v is None else v for v in xarr[coord].values]
             )
+
+    return xarr
+
+
+_ROWS_PER_FRAME = 100_000
+
+
+def _read_csv_frames(filenames, chunksize=_ROWS_PER_FRAME, **kwargs):
+    """Default reader: the CSV files in chunks, as DataFrames."""
+    for filename in filenames:
+        # round_trip: correctly rounded floats, identical on every platform
+        yield from pd.read_csv(
+            filename, chunksize=chunksize, float_precision="round_trip", **kwargs
+        )
+
+
+def _frames(items, columns):
+    """Long-format DataFrames from a reader that yields DataFrames or dict rows."""
+    rows = []
+    for item in items:
+        if isinstance(item, pd.DataFrame):
+            if rows:
+                yield pd.DataFrame.from_records(rows, columns=columns)
+                rows = []
+            yield item[columns]
+        else:
+            rows.append(item)
+            if len(rows) >= _ROWS_PER_FRAME:
+                yield pd.DataFrame.from_records(rows, columns=columns)
+                rows = []
+    if rows:
+        yield pd.DataFrame.from_records(rows, columns=columns)
+
+
+class _Dimension:
+    """Labels of one dimension (series, signals or times), built chunk by chunk.
+
+    Each chunk is numbered locally (pd.factorize on the id column); finalize merges
+    the label tables, checks that the static columns have one value per id, sorts
+    the ids and gives each chunk the map from its local codes to the final ones.
+    """
+
+    def __init__(self, id_name, static_names):
+        self.id_name = id_name
+        self.static_names = list(static_names)
+        self.columns = [id_name] + self.static_names
+        self.tables = []  # per chunk: the distinct (id, *statics) rows
+
+    def add(self, df):
+        codes, _ = pd.factorize(df[self.id_name], use_na_sentinel=False)
+        # distinct rows, in order of first appearance; codes are in the same order
+        self.tables.append(df[self.columns].drop_duplicates(ignore_index=True))
+        return codes
+
+    def finalize(self, hint, parse_dates=False):
+        table = pd.concat(self.tables, ignore_index=True).drop_duplicates(
+            ignore_index=True
+        )
+        self._check_static(table, hint)
+        ids = table[self.id_name]
+        self.is_date_string = parse_dates and bool(
+            len(ids) and ids.map(lambda v: isinstance(v, str)).all()
+        )
+        if self.is_date_string:
+            # date strings are parsed before sorting, so the axis follows real time
+            self.parsed = pd.to_datetime(list(ids))
+            order = np.argsort(self.parsed.values, kind="stable")
+        elif ids.dtype.kind in "iufb":
+            order = np.argsort(ids.to_numpy(), kind="stable")
+        else:
+            values = ids.tolist()
+            order = np.array(sorted(range(len(values)), key=values.__getitem__))
+        order = order.astype(np.int64)
+        self.table = table.iloc[order].reset_index(drop=True)
+        if self.is_date_string:
+            self.parsed = self.parsed[order]
+        self.size = len(self.table)
+        # final code of every id
+        self._index = pd.Index(self.table[self.id_name])
+
+    def local_to_final(self, chunk):
+        """Final code of each local code of a chunk (local code = first appearance)."""
+        local_ids = self.tables[chunk][self.id_name].drop_duplicates()
+        return self._index.get_indexer(local_ids)
+
+    def _check_static(self, table, hint):
+        """Raise if an id has more than one value for a static column.
+
+        An id with two static values would otherwise be split into two ids.
+        """
+        if not self.static_names:
+            return
+        dup = table[self.id_name].duplicated(keep=False)
+        if not dup.any():
+            return
+        first_id = table.loc[dup, self.id_name].iloc[0]
+        rows = table[dup & (table[self.id_name] == first_id)].head(2)
+        a, b = (tuple(r) for r in rows[self.static_names].astype(object).values)
+        columns = [n for n, x, y in zip(self.static_names, a, b) if not _same(x, y)]
+        names = ", ".join(repr(c) for c in columns)
+        verb = "is" if len(columns) == 1 else "are"
+        raise ValueError(
+            f"{names} {verb} not static for {self.id_name} {_py(first_id)!r} "
+            f"(values {tuple(map(_py, a))} and {tuple(map(_py, b))}). A static "
+            f"column must have one value per id. {hint}"
+        )
+
+
+def _py(v):
+    return v.item() if isinstance(v, np.generic) else v
+
+
+def _same(x, y):
+    return x is y or x == y or (pd.isna(x) and pd.isna(y))
+
+
+def read_csv(
+    filenames: str | list | dict,
+    ts_id: str = "ts_id",
+    signal_id="signal_id",
+    time_id="time_id",
+    value_id="value_id",
+    dims=None,  # {dim1: [coords...], dim2: [coords...], ...}
+    reader_fun=None,
+    time_index_as_datetime=True,
+    verbose=False,
+    attrs=None,
+    **kwargs,
+):
+    if attrs is None:
+        attrs = {}
+    if dims is None:  # there are no static variables
+        dims = {"ts_id": [], "signal_id": [], "time_id": []}
+    if reader_fun is None:
+        reader_fun = _read_csv_frames
+
+    series = _Dimension(ts_id, dims["ts_id"])
+    signals = _Dimension(signal_id, dims["signal_id"])
+    times = _Dimension(time_id, dims["time_id"])
+    columns = list(
+        dict.fromkeys(series.columns + signals.columns + times.columns + [value_id])
+    )
+
+    # one pass over the input: local codes and values per chunk
+    chunks = []
+    for df in tqdm(
+        _frames(reader_fun(filenames=_parse_filenames(filenames), **kwargs), columns),
+        disable=not verbose,
+        desc="Reading dataset",
+    ):
+        values = df[value_id]
+        if values.dtype.kind not in "iufb":
+            values = values.replace("", np.nan)
+        chunks.append(
+            (
+                series.add(df),
+                signals.add(df),
+                times.add(df),
+                values.to_numpy(dtype=np.float64, na_value=np.nan),
+            )
+        )
+
+    series.finalize(
+        hint='If it changes over time, move it to dims["time_id"] or use it as a '
+        "signal; if each value should be its own series, include it in the series id."
+    )
+    signals.finalize(hint="If it differs between series, move it to dims['ts_id'].")
+    times.finalize(
+        hint="If it differs between series, move it to dims['ts_id'] or use it as a signal.",
+        parse_dates=time_index_as_datetime,
+    )
+
+    # final codes, rows in input order
+    coords = [[], [], []]
+    data = []
+    for i, (*local, values) in enumerate(chunks):
+        for k, (dim, codes) in enumerate(zip((series, signals, times), local)):
+            coords[k].append(dim.local_to_final(i)[codes])
+        data.append(values)
+    coords = np.array(
+        [np.concatenate(c) if c else np.zeros(0, np.int64) for c in coords]
+    )
+    data = np.concatenate(data) if data else np.zeros(0)
+
+    # one value per cell: the last row wins, and a missing value (NaN) leaves the
+    # cell empty, as when assigning into a sparse.DOK
+    order = np.lexsort(coords[::-1])  # stable: rows of a cell stay in input order
+    coords, data = coords[:, order], data[order]
+    if data.size:
+        last = np.ones(data.size, dtype=bool)
+        last[:-1] = (coords[:, 1:] != coords[:, :-1]).any(axis=0)
+        coords, data = coords[:, last], data[last]
+    keep = ~np.isnan(data)
+    shape = (series.size, signals.size, times.size)
+    matrix = sparse.COO(
+        coords[:, keep],
+        data[keep],
+        shape=shape,
+        fill_value=np.nan,
+        has_duplicates=False,
+        sorted=True,
+    )
+
+    time_ids = times.table[time_id]
+    if times.is_date_string:
+        date = times.parsed
+    elif time_index_as_datetime:
+        # epoch seconds as UTC, so the result does not depend on the machine's timezone
+        date = pd.to_datetime(time_ids.to_numpy(dtype=float), unit="s")
+    else:
+        date = time_ids.tolist()
+
+    xarr = DataArray(
+        matrix,
+        dims=("ts_id", "signal_id", "time_id"),
+        coords=dict(
+            [
+                ("ts_id", series.table[ts_id].tolist()),
+                ("signal_id", signals.table[signal_id].tolist()),
+                ("time_id", date),
+            ]
+            + [(n, ("ts_id", series.table[n].tolist())) for n in dims["ts_id"]]
+            + [(n, ("signal_id", signals.table[n].tolist())) for n in dims["signal_id"]]
+            + [(n, ("time_id", times.table[n].tolist())) for n in dims["time_id"]]
+        ),
+        attrs=attrs,
+    )
+    xarr["ts_id"] = xarr["ts_id"].astype("str")
+    xarr["signal_id"] = xarr["signal_id"].astype("str")
+    if xarr["time_id"].dtype.kind == "M":
+        # one unit everywhere (pandas >= 3 parses to [us]): to_dense's default
+        # index_scale=1e-9 and load_from_file both assume nanoseconds
+        xarr["time_id"] = xarr["time_id"].values.astype("datetime64[ns]")
+
+    # Replace None with np.nan
+    for coord in xarr.coords:
+        if coord in ["ts_id", "signal_id", "time_id"]:
+            continue
+        xarr[coord].values = np.array(
+            [np.nan if v is None else v for v in xarr[coord].values]
+        )
 
     return xarr
 
