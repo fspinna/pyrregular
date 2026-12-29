@@ -60,7 +60,7 @@ To load a dataset, you can use the `load_dataset` function. For example, to load
 ```python
 from pyrregular import load_dataset
 
-df = load_dataset("Garment.h5")
+da = load_dataset("Garment.h5").data
 ```
 
 The dataset is saved in the default os cache directory, which can be found with:
@@ -84,9 +84,9 @@ To use the dataset for classification, you can just "densify" it:
 ```python
 from pyrregular import load_dataset
 
-df = load_dataset("Garment.h5")
-X, _ = df.irr.to_dense()
-y, split = df.irr.get_task_target_and_split()
+da = load_dataset("Garment.h5").data
+X, _ = da.irr.to_dense()
+y, split = da.irr.get_task_target_and_split()
 
 X_train, X_test = X[split != "test"], X[split == "test"]
 y_train, y_test = y[split != "test"], y[split == "test"]
@@ -119,7 +119,7 @@ There are several pipelines available in `pyrregular.models`:
 
 **Notes**
 - `iborf` is in `pyrregular.models.borf` (`from pyrregular.models.borf import iborf_pipeline`) and uses the
-  timestamps: give it `X, _ = df.irr.to_dense(concatenate_time=True, normalize_time=True)`.
+  timestamps: give it `X, _ = da.irr.to_dense(concatenate_time=True, normalize_time=True)`.
 - `raindrop` also needs `torch-scatter`, built for your torch/CUDA version
   (see the [PyG install instructions](https://github.com/rusty1s/pytorch_scatter#installation)).
 - To reproduce the paper, `list_paper_models()` lists its 12 models and
@@ -138,9 +138,9 @@ from sklearn.pipeline import make_pipeline
 from aeon.transformations.collection.dictionary_based import BORF
 from sklearn.linear_model import LassoCV
 
-df = load_dataset("Garment.h5")
-X, _ = df.irr.to_dense()
-y, split = df.irr.get_task_target_and_split("regression")
+da = load_dataset("Garment.h5").data
+X, _ = da.irr.to_dense()
+y, split = da.irr.get_task_target_and_split("regression")
 
 X_train, X_test = X[split != "test"], X[split == "test"]
 y_train, y_test = y[split != "test"], y[split == "test"]
