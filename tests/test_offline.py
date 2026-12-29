@@ -539,6 +539,100 @@ def test_read_csv_missing_static_across_reader_chunks(tmp_path):
         tmp_path / "t.csv",
         dims={"ts_id": ["lab"], "signal_id": [], "time_id": []},
         time_index_as_datetime=False,
+        chunksize=500,
     )
     assert da.shape == (2, 1, 1500)
     assert da["ts_id"].values.tolist() == ["a", "b"]
+
+
+def _same_dataarray(a, b):
+    """Same values, coordinates (names, dims, dtypes, values) and attrs."""
+    order_a = np.lexsort(a.data.coords[::-1])
+    order_b = np.lexsort(b.data.coords[::-1])
+    assert a.shape == b.shape and a.dims == b.dims and a.attrs == b.attrs
+    assert a.data.dtype == b.data.dtype
+    np.testing.assert_array_equal(a.data.coords[:, order_a], b.data.coords[:, order_b])
+    np.testing.assert_array_equal(a.data.data[order_a], b.data.data[order_b])
+    assert set(a.coords) == set(b.coords)
+    for k in a.coords:
+        assert a[k].dims == b[k].dims and a[k].dtype == b[k].dtype, k
+        pd.testing.assert_series_equal(
+            pd.Series(a[k].values.ravel()), pd.Series(b[k].values.ravel()), obj=k
+        )
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_read_csv_matches_legacy(tmp_path, seed):
+    # random long tables: numeric or string ids, statics with NaN, duplicate cells,
+    # missing and empty values, numeric / epoch / date-string times, small chunks
+    from pyrregular.io_utils import read_csv_legacy
+
+    rng = np.random.default_rng(seed)
+    ts = [f"s{i}" for i in range(rng.integers(1, 8))]
+    if seed % 2:
+        ts = [3 * i for i in range(len(ts))]
+    signals = [f"v{i}" for i in range(rng.integers(1, 4))]
+    kind = ["int", "epoch", "datestr", "float"][seed % 4]
+    base = rng.choice(1000, rng.integers(1, 12), replace=False)
+    times = {
+        "int": base.tolist(),
+        "float": (base / 7).tolist(),
+        "epoch": (1.6e9 + base * 3600).tolist(),
+        "datestr": [
+            str(pd.Timestamp("2020-01-01") + pd.Timedelta(minutes=int(b))) for b in base
+        ],
+    }[kind]
+    label = {t: rng.choice(["a", "b", None]) for t in ts}
+    unit = {s: rng.choice(["m", "kg"]) for s in signals}
+    rows = []
+    for _ in range(rng.integers(1, 120)):
+        t, s = ts[rng.integers(len(ts))], signals[rng.integers(len(signals))]
+        r = rng.random()
+        value = nan if r < 0.1 else ("" if r < 0.13 else round(rng.normal(), 3))
+        rows.append((t, s, times[rng.integers(len(times))], value, label[t], unit[s]))
+    pd.DataFrame(
+        rows,
+        columns=["ts_id", "signal_id", "time_id", "value_id", "label", "unit"],
+    ).to_csv(tmp_path / "t.csv", index=False)
+    kwargs = dict(
+        dims={"ts_id": ["label"], "signal_id": ["unit"], "time_id": []},
+        time_index_as_datetime=kind in ("epoch", "datestr"),
+        attrs={"seed": seed},
+        chunksize=int(rng.choice([3, 17, 1000])),
+    )
+    with pytest.warns(DeprecationWarning):
+        expected = read_csv_legacy(tmp_path / "t.csv", **kwargs)
+    _same_dataarray(read_csv(tmp_path / "t.csv", **kwargs), expected)
+
+
+def test_read_csv_last_row_wins_and_nan_empties_the_cell(tmp_path):
+    rows = [
+        ("a", "s", 1, 1.0),
+        ("a", "s", 1, 2.0),  # same cell: the last row wins
+        ("a", "s", 2, 3.0),
+        ("a", "s", 2, nan),  # a later missing value empties the cell
+        ("a", "s", 3, nan),  # a missing value alone: the timestamp is kept
+    ]
+    da = read_csv(_write_csv(tmp_path / "t.csv", rows), time_index_as_datetime=False)
+    assert da.shape == (1, 1, 3)
+    assert da.data.nnz == 1
+    np.testing.assert_array_equal(da.data.todense()[0, 0], [2.0, nan, nan])
+
+
+def test_read_csv_accepts_readers_of_rows_and_of_dataframes(tmp_path):
+    df = pd.DataFrame(ROWS, columns=["ts_id", "signal_id", "time_id", "value_id"])
+
+    def rows(filenames):
+        yield from df.to_dict(orient="records")
+
+    def frames(filenames):
+        yield df.iloc[:3]
+        yield df.iloc[3:]
+
+    expected = read_csv(
+        _write_csv(tmp_path / "toy.csv", ROWS), time_index_as_datetime=False
+    )
+    for reader in (rows, frames):
+        _same_dataarray(
+            read_csv(None, reader_fun=reader, time_index_as_datetime=False), expected
+        )
