@@ -40,6 +40,92 @@ class IrregularAccessor:
             }
         )
 
+    def sel(self, indexers=None, **indexers_kwargs):
+        """Select by label, like ``DataArray.sel``, and drop the timestamps where
+        the selection has no value, like ``.irr[...]``.
+
+        Same result as ``da.sel(...).irr[:]``, in one step and without sparse
+        fancy indexing (slow on large arrays, and compiled on its first call).
+        Each indexer is a label, a list of labels or a label slice (e.g. a time
+        range ``slice("2020-01-01", "2020-02-01")``) on a dimension of the array.
+        A single label drops its dimension, as in ``DataArray.sel``.
+        """
+        indexers = {**(indexers or {}), **indexers_kwargs}
+        positions = {}
+        for dim, labels in indexers.items():
+            if dim not in self.dims:
+                raise ValueError(
+                    f"{dim!r} is not a dimension of the array; dimensions are "
+                    f"{tuple(self.dims)}"
+                )
+            positions[dim] = _label_positions(self._da.indexes[dim], labels)
+        return self._isel(positions)
+
+    def _isel(self, positions):
+        """Positional selection on the COO coordinates with numpy (int, slice or
+        array of positions per dimension), then drop the empty timestamps."""
+        arr = self._da.data
+        coords, data = arr.coords, arr.data
+        keep = np.ones(arr.nnz, dtype=bool)
+        new_coords, new_shape, new_dims, coord_index = [], [], [], {}
+        for dim, axis in self.dims.items():
+            n = arr.shape[axis]
+            pos = positions.get(dim, slice(None))
+            if isinstance(pos, slice):
+                pos = np.arange(n)[pos]  # positions of a slice are distinct
+                if pos.size == n:  # whole dimension: nothing to remap
+                    new_coords.append(coords[axis])
+                    new_shape.append(n)
+                    new_dims.append(dim)
+                    coord_index[dim] = slice(None)
+                    continue
+            elif np.ndim(pos) == 0:  # a single position drops the dimension
+                keep &= coords[axis] == pos
+                coord_index[dim] = int(pos)
+                continue
+            else:
+                pos = np.asarray(pos, dtype=np.int64)
+                if np.unique(pos).size != pos.size:
+                    # repeated labels: let xarray do it
+                    return self._da.isel(positions).irr[:]
+            lookup = np.full(n, -1, dtype=np.int64)
+            lookup[pos] = np.arange(pos.size)
+            mapped = lookup[coords[axis]]
+            keep &= mapped >= 0
+            new_coords.append(mapped)
+            new_shape.append(pos.size)
+            new_dims.append(dim)
+            coord_index[dim] = pos
+
+        new_coords = [c[keep] for c in new_coords]
+        data = data[keep]
+        if "time_id" in new_dims and new_shape[new_dims.index("time_id")] != 1:
+            # keep only the timestamps where the selection has at least one value
+            # (a single timestamp is kept as is, as in .irr[...])
+            t = new_dims.index("time_id")
+            times, new_coords[t] = np.unique(new_coords[t], return_inverse=True)
+            new_shape[t] = times.size
+            before = coord_index["time_id"]
+            coord_index["time_id"] = (
+                times if isinstance(before, slice) else before[times]
+            )
+        out = sparse.COO(
+            np.array(new_coords, dtype=np.int64).reshape(len(new_dims), -1),
+            data,
+            shape=tuple(new_shape),
+            fill_value=arr.fill_value,
+        )
+        return xr.DataArray(
+            out,
+            dims=tuple(new_dims),
+            coords={
+                name: c.isel({d: coord_index[d] for d in c.dims})
+                for name, c in self._da.coords.items()
+            },
+            attrs=self._da.attrs,
+            name=self._da.name,
+        )
+
     def get_task(self, task="default"):
         return self._da.attrs["configs"][task]
 
@@ -262,6 +348,26 @@ class IrregularAccessor:
             compression=compression,
             compression_opts=compression_opts,
         )
+
+
+def _label_positions(index, labels):
+    """Positions in a pandas index of a label, a list of labels or a label slice."""
+    if isinstance(labels, slice):
+        return index.slice_indexer(labels.start, labels.stop, labels.step)
+    if isinstance(labels, xr.DataArray):
+        labels = labels.values
+    if np.ndim(labels) == 0:
+        pos = index.get_loc(labels)
+        if not isinstance(pos, (int, np.integer)):
+            raise KeyError(f"{labels!r} is not a unique label of {index.name!r}")
+        return pos
+    labels = np.asarray(labels)
+    if labels.dtype.kind == "M" or index.dtype.kind == "M":
+        labels = pd.DatetimeIndex(labels)
+    pos = index.get_indexer(labels)
+    if (pos < 0).any():
+        raise KeyError(f"not all values found in index {index.name!r}")
+    return pos
 
 
 def _repeat(values, codes):

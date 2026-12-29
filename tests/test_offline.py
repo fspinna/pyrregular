@@ -542,3 +542,37 @@ def test_read_csv_missing_static_across_reader_chunks(tmp_path):
     )
     assert da.shape == (2, 1, 1500)
     assert da["ts_id"].values.tolist() == ["a", "b"]
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        {"signal_id": ["s2"]},  # timestamp 1 has no s2 value: dropped
+        {"ts_id": ["b"]},
+        {"ts_id": "a"},  # a single label drops the dimension
+        {"ts_id": ["b", "a"], "signal_id": ["s2", "s1"]},  # order of the labels kept
+        {"time_id": slice(2, 10)},
+        {"time_id": [3, 20]},
+        {"ts_id": []},
+        {"signal_id": ["s1", "s1"]},  # repeated label
+    ],
+)
+def test_irr_sel_matches_sel_then_getitem(da, key):
+    out, expected = da.irr.sel(**key), da.sel(**key).irr[:]
+    assert out.dims == expected.dims and out.shape == expected.shape
+    np.testing.assert_array_equal(out.data.todense(), expected.data.todense())
+    for name in expected.coords:
+        np.testing.assert_array_equal(out[name].values, expected[name].values)
+    assert out.attrs == expected.attrs
+
+
+def test_irr_sel_drops_empty_timestamps(da):
+    out = da.irr.sel(ts_id=["b"])
+    assert out["time_id"].values.tolist() == [10, 20]
+
+
+def test_irr_sel_rejects_unknown_labels_and_dimensions(da):
+    with pytest.raises(KeyError):
+        da.irr.sel(ts_id=["zzz"])
+    with pytest.raises(ValueError, match="not a dimension"):
+        da.irr.sel(label="x")
