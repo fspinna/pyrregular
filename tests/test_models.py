@@ -51,6 +51,7 @@ PIPELINES = [
     ("rocket", "rocket_pipeline", ["sktime", "lightgbm"], False),
     ("saits", "saits_pipeline", ["pypots"], False),
     ("svm", "svm_pipeline", ["sktime", "tslearn"], False),
+    ("summary_stats", "summary_stats_rf_pipeline", [], False),
     ("timesnet", "timesnet_pipeline", ["pypots"], False),
 ]
 
