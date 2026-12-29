@@ -21,6 +21,7 @@ pytest will error as soon as a fix makes them pass, so the fix must remove
 the marker.
 """
 
+import json
 import warnings
 from pathlib import Path
 
@@ -28,6 +29,7 @@ import h5py
 import numpy as np
 import pandas as pd
 import pytest
+import xarray as xr
 
 import pyrregular.accessor  # noqa: F401 (registers the .irr accessor)
 from pyrregular import list_datasets, list_paper_datasets, list_paper_models
@@ -956,3 +958,132 @@ def test_explicit_nans_survive_hdf5_and_selection(da_missing, tmp_path):
     # series b at t=20 has only missing values: the timestamp is kept
     assert back.irr.sel(ts_id=["b"])["time_id"].values.tolist() == [10, 20]
     assert back.irr[1:]["time_id"].values.tolist() == [10, 20]
+
+
+# --- ragged netCDF format ----------------------------------------------------
+
+
+@pytest.fixture
+def da_rich(tmp_path):
+    """Datetime times, coordinates on every dimension (one with a space in its
+    name), nested attrs and an expected-but-missing value."""
+    rows = [
+        ("a", "s1", "2020-01-01 00:00:00", 1.0, 0, "no", "m", "wed"),
+        ("a", "s1", "2020-01-02 00:00:00", nan, 0, "no", "m", "thu"),
+        ("a", "s2", "2020-01-01 00:00:00", 10.0, 0, "no", "kg", "wed"),
+        ("b", "s1", "2020-01-03 12:30:00", 100.0, 1, "yes", "m", "fri"),
+        ("b", "s2", "2020-01-02 00:00:00", 1000.0, 1, "yes", "kg", "thu"),
+    ]
+    columns = ["ts_id", "signal_id", "time_id", "value_id"]
+    columns += ["y", "y text", "unit", "day"]
+    path = tmp_path / "rich.csv"
+    pd.DataFrame(rows, columns=columns).to_csv(path, index=False)
+    return read_csv(
+        path,
+        dims={"ts_id": ["y", "y text"], "signal_id": ["unit"], "time_id": ["day"]},
+        keep_missing=True,
+        attrs={
+            "title": "rich",
+            "configs": {"default": {"task": "classification", "target": "y"}},
+            "authors": ["A", "B"],
+            "n": 3,
+        },
+    )
+
+
+def _assert_same_dataset(a, b):
+    assert a.dims == b.dims and a.shape == b.shape
+    np.testing.assert_array_equal(a.data.coords, b.data.coords)
+    np.testing.assert_array_equal(a.data.data, b.data.data)
+    assert set(a.coords) == set(b.coords)
+    for name in a.coords:
+        assert a[name].dims == b[name].dims, name
+        va, vb = a[name].values, b[name].values
+        if va.dtype.kind in "US":
+            np.testing.assert_array_equal(va.astype(str), vb.astype(str))
+        else:
+            assert va.dtype == vb.dtype, name
+            np.testing.assert_array_equal(va, vb)
+    assert a.attrs == b.attrs
+
+
+@pytest.mark.parametrize("fixture", ["da", "da_rich", "da_missing"])
+def test_netcdf_roundtrip_is_exact(fixture, request, tmp_path):
+    original = request.getfixturevalue(fixture)
+    original.irr.to_netcdf(tmp_path / "d.nc")
+    _assert_same_dataset(load_from_file(tmp_path / "d.nc"), original)
+
+
+def test_netcdf_file_is_plain_xarray(da_rich, tmp_path):
+    da_rich.irr.to_netcdf(tmp_path / "d.nc")
+    with xr.open_dataset(tmp_path / "d.nc", engine="h5netcdf") as ds:
+        # one row per observation, sorted by series, signal, time
+        assert ds.sizes == {"obs": 5, "ts_id": 2, "signal_id": 2, "time_id": 3}
+        assert ds["row_size"].values.tolist() == [3, 2]
+        assert ds["signal_index"].values.tolist() == [0, 0, 1, 0, 1]
+        assert_equal_nan(ds["value"].values, [1.0, nan, 10.0, 100.0, 1000.0])
+        assert ds["time"].dtype == "datetime64[ns]"
+        assert str(ds["time"].values[3]) == "2020-01-03T12:30:00.000000000"
+        # CF contiguous ragged array representation
+        assert ds.attrs["featureType"] == "timeSeries"
+        assert ds["ts_id"].attrs["cf_role"] == "timeseries_id"
+        assert ds["row_size"].attrs["sample_dimension"] == "obs"
+        assert ds.attrs["pyrregular_format"] == "ragged-1"
+        assert ds.attrs["title"] == "rich"  # strings as they are, the rest as JSON
+        assert json.loads(ds.attrs["configs"])["default"]["target"] == "y"
+
+
+def test_netcdf_stores_the_time_axis_only_with_time_coordinates(da, da_rich, tmp_path):
+    da.irr.to_netcdf(tmp_path / "plain.nc")
+    da_rich.irr.to_netcdf(tmp_path / "rich.nc")
+    with xr.open_dataset(tmp_path / "plain.nc", engine="h5netcdf") as ds:
+        assert "time_id" not in ds.dims
+    with xr.open_dataset(tmp_path / "rich.nc", engine="h5netcdf") as ds:
+        assert ds["day"].dims == ("time_id",)
+
+
+def test_netcdf_drops_timestamps_without_cells(da, tmp_path):
+    empty_time = da.irr.sel(signal_id=["s2"])  # .irr.sel already drops them
+    kept_time = da.sel(signal_id=["s2"])  # timestamp 1 has no s2 value
+    assert kept_time.sizes["time_id"] == 5
+    kept_time.irr.to_netcdf(tmp_path / "d.nc")
+    back = load_from_file(tmp_path / "d.nc")
+    assert back["time_id"].values.tolist() == empty_time["time_id"].values.tolist()
+    np.testing.assert_array_equal(back.data.todense(), empty_time.data.todense())
+
+
+@pytest.mark.parametrize("dim", ["ts_id", "signal_id", "time_id"])
+def test_netcdf_rejects_repeated_labels(da, dim, tmp_path):
+    labels = da[dim].values.copy()
+    labels[1] = labels[0]
+    with pytest.raises(ValueError, match=f"{dim} has 1 repeated label"):
+        da.assign_coords({dim: labels}).irr.to_netcdf(tmp_path / "d.nc")
+    assert not (tmp_path / "d.nc").exists()
+
+
+def test_netcdf_accepts_any_dimension_order(da, tmp_path):
+    da.transpose("time_id", "ts_id", "signal_id").irr.to_netcdf(tmp_path / "d.nc")
+    _assert_same_dataset(load_from_file(tmp_path / "d.nc"), da)
+
+
+def test_both_file_formats_are_recognised(da, tmp_path):
+    from pyrregular.ragged import is_ragged_file
+
+    save_to_file(da, tmp_path / "old.h5")
+    da.irr.to_netcdf(tmp_path / "new.nc")
+    assert not is_ragged_file(tmp_path / "old.h5")
+    assert is_ragged_file(tmp_path / "new.nc")
+    _assert_same_dataset(
+        load_from_file(tmp_path / "old.h5"), load_from_file(tmp_path / "new.nc")
+    )
+    ds = xr.load_dataset(tmp_path / "new.nc", engine="pyrregular")
+    X, _ = ds["data"].irr.to_dense(index_scale=1)
+    assert X.shape == (2, 2, 3)
+
+
+def test_netcdf_from_a_newer_format_is_refused(da, tmp_path):
+    da.irr.to_netcdf(tmp_path / "d.nc")
+    with h5py.File(tmp_path / "d.nc", "r+") as f:
+        f.attrs["pyrregular_format"] = "ragged-9"
+    with pytest.raises(ValueError, match="newer pyrregular"):
+        load_from_file(tmp_path / "d.nc")

@@ -415,6 +415,15 @@ class IrregularAccessor:
                     columns[name] = _repeat(coord.values, idx[coord.dims[0]])
         return pd.DataFrame(columns)
 
+    def to_netcdf(self, filename, complevel=1):
+        """Write the dataset to a netCDF file in the ragged format: one row per
+        observation, readable with plain xarray (see ``pyrregular.ragged``).
+        ``load_from_file`` and ``xr.open_dataset(..., engine="pyrregular")`` read
+        it back as the same sparse DataArray."""
+        from pyrregular.ragged import save_netcdf
+
+        save_netcdf(self._da, filename, complevel=complevel)
+
     def to_hdf5(self, filename, compression="gzip", compression_opts=1):
         save_to_file(
             data_array=self._da,

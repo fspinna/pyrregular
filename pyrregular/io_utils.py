@@ -60,6 +60,11 @@ def save_to_file(
 
 
 def load_from_file(filename: str) -> xr.DataArray:
+    """Load a dataset file: the ragged netCDF format or the older HDF5 layout."""
+    from pyrregular.ragged import is_ragged_file, load_netcdf
+
+    if is_ragged_file(filename):
+        return load_netcdf(filename)
     with h5py.File(filename, "r") as f:
         # Load sparse data and coordinates
         data = f["data"][:]
