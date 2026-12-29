@@ -832,3 +832,127 @@ def test_get_static_features_warns_without_an_exclusion_list(da_tasks):
         features = da_tasks.irr.get_static_features()
     assert record[0].filename == __file__
     assert list(features.columns) == ["y_text", "age"]
+
+
+# --- expected-but-missing values (explicit NaN) ------------------------------
+
+MISSING_ROWS = [
+    ("a", "s1", 1, 1.0),
+    ("a", "s1", 2, nan),  # expected but missing
+    ("a", "s1", 3, 3.0),
+    ("a", "s2", 1, 10.0),
+    ("b", "s1", 10, 100.0),
+    ("b", "s1", 20, nan),  # every signal missing at t=20
+    ("b", "s2", 20, nan),
+]
+
+
+@pytest.fixture
+def da_missing(tmp_path):
+    return read_csv(
+        _write_csv(tmp_path / "missing.csv", MISSING_ROWS),
+        time_index_as_datetime=False,
+        keep_missing=True,
+        attrs=ATTRS,
+    )
+
+
+def test_read_csv_keep_missing_stores_explicit_nans(tmp_path, da_missing):
+    path = tmp_path / "missing.csv"
+    default = read_csv(path, time_index_as_datetime=False, attrs=ATTRS)
+    # default: the rows with a missing value leave their cells empty
+    assert default.data.nnz == 4 and "explicit_missing" not in default.attrs
+    assert ATTRS == {
+        "configs": {"default": {"target": "y", "split": "s"}},
+        "name": "toy",
+    }
+    # keep_missing: they are stored as NaN, and the dataset says so
+    assert da_missing.data.nnz == 7
+    assert int(np.isnan(da_missing.data.data).sum()) == 3
+    assert da_missing.attrs["explicit_missing"] is True
+    assert da_missing.shape == default.shape
+    np.testing.assert_array_equal(
+        da_missing.data.todense(), default.data.todense()
+    )  # same values: a stored NaN and an empty cell both read as NaN
+
+
+def test_read_csv_keep_missing_last_row_wins(tmp_path):
+    rows = [
+        ("a", "s", 1, 1.0),
+        ("a", "s", 1, nan),  # a later missing value replaces the value
+        ("a", "s", 2, nan),
+        ("a", "s", 2, 2.0),  # a later value replaces the missing one
+    ]
+    da = read_csv(
+        _write_csv(tmp_path / "t.csv", rows),
+        time_index_as_datetime=False,
+        keep_missing=True,
+    )
+    assert da.data.nnz == 2
+    assert_equal_nan(da.data.data, [nan, 2.0])
+
+
+def test_read_csv_keep_missing_changes_nothing_without_missing_values(tmp_path):
+    path = _write_csv(tmp_path / "toy.csv", ROWS)
+    a = read_csv(path, time_index_as_datetime=False)
+    b = read_csv(path, time_index_as_datetime=False, keep_missing=True)
+    np.testing.assert_array_equal(a.data.coords, b.data.coords)
+    np.testing.assert_array_equal(a.data.data, b.data.data)
+    assert b.attrs == {"explicit_missing": True}  # "nothing was missing"
+
+
+def test_to_dense_masks(da_missing):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)
+        X, T, observed, expected = da_missing.irr.to_dense(return_mask=True)
+        X2, T2 = da_missing.irr.to_dense()
+    # the default output is not changed by the new option
+    assert_equal_nan(X, X2)
+    assert_equal_nan(T, T2)
+    assert observed.shape == expected.shape == X.shape == (2, 2, 3)
+    assert observed.dtype == expected.dtype == bool
+    # series a: s1 at t=1,2,3 (t=2 missing), s2 at t=1; series b: t=10, 20
+    assert expected[0].tolist() == [[True, True, True], [True, False, False]]
+    assert observed[0].tolist() == [[True, False, True], [True, False, False]]
+    assert expected[1].tolist() == [[True, True, False], [False, True, False]]
+    assert observed[1].tolist() == [[True, False, False], [False, False, False]]
+    # an expected-but-missing step keeps its time; padding has none
+    assert_equal_nan(T[1, 0] * 1e9, [10.0, 20.0, nan])
+
+
+@pytest.mark.parametrize("ts_level", [True, False])
+def test_to_dense_masks_cover_the_time_channels(da_missing, ts_level):
+    X, T, observed, expected = da_missing.irr.to_dense(
+        ts_level=ts_level, index_scale=1, concatenate_time=True, return_mask=True
+    )
+    n_times = 1 if ts_level else 2
+    assert X.shape == observed.shape == expected.shape
+    assert X.shape[1] == 2 + n_times
+    exists = ~np.isnan(X[:, 2:])
+    np.testing.assert_array_equal(observed[:, 2:], exists)
+    np.testing.assert_array_equal(expected[:, 2:], exists)
+    assert not observed[np.isnan(X)].any()  # never observed where X is NaN
+    np.testing.assert_array_equal(observed[:, :2], ~np.isnan(X[:, :2]))
+
+
+def test_to_dense_masks_without_reset(da_missing):
+    X, T, observed, expected = da_missing.irr.to_dense(
+        reset_time_index=False, return_mask=True
+    )
+    assert X.shape == observed.shape == expected.shape == (2, 2, 5)
+    assert expected.sum() == 7 and observed.sum() == 4
+
+
+def test_masks_are_equal_without_explicit_nans(da):
+    X, T, observed, expected = da.irr.to_dense(index_scale=1, return_mask=True)
+    np.testing.assert_array_equal(observed, expected)
+    np.testing.assert_array_equal(observed, ~np.isnan(X))
+
+
+def test_explicit_nans_survive_hdf5_and_selection(da_missing, tmp_path):
+    save_to_file(da_missing, tmp_path / "m.h5")
+    back = load_from_file(tmp_path / "m.h5")
+    assert back.data.nnz == 7 and back.attrs["explicit_missing"] is True
+    # series b at t=20 has only missing values: the timestamp is kept
+    assert back.irr.sel(ts_id=["b"])["time_id"].values.tolist() == [10, 20]
+    assert back.irr[1:]["time_id"].values.tolist() == [10, 20]

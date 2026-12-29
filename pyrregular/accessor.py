@@ -197,7 +197,18 @@ class IrregularAccessor:
         absolute_time=True,
         concatenate_time=False,
         normalize_time=False,
+        return_mask=False,
     ):
+        """Dense arrays ``X`` (values) and ``T`` (times), NaN where there is no value.
+
+        return_mask: if True, return ``X, T, observed, expected``: two boolean
+        arrays with the shape of ``X``. ``expected`` is True where the series has
+        a cell (a value, or an explicit NaN: a value that was expected but is
+        missing, see ``read_csv(keep_missing=True)``); ``observed`` is True where
+        it has a value. Both are False on padding. Without explicit NaNs they are
+        equal. With ``concatenate_time=True`` they also cover the time channels,
+        where both are True wherever the step exists (its time is not NaN).
+        """
         if reset_time_index:
             X, T = self.reset_time_index(
                 ts_level=ts_level,
@@ -206,12 +217,40 @@ class IrregularAccessor:
                 concatenate_time=concatenate_time,
                 normalize_time=normalize_time,
             )
+            X, T = X.todense(), T.todense()
         else:
             # the global time axis is shared by all series: T is returned as is
             if concatenate_time:
                 raise ValueError("concatenate_time=True requires reset_time_index=True")
-            return self._da.data.todense(), self._da["time_id"].data.reshape(1, 1, -1)
-        return X.todense(), T.todense()
+            X, T = self._da.data.todense(), self._da["time_id"].data.reshape(1, 1, -1)
+        if not return_mask:
+            return X, T
+
+        # stored cells, laid out like the values of X
+        arr = self._da.data
+        cells = sparse.COO(
+            arr.coords, np.ones(arr.nnz), shape=arr.shape, fill_value=np.nan
+        )
+        if reset_time_index:
+            cells, _ = _reset_time_index(
+                arr=cells,
+                time_id=self._da["time_id"].data,
+                ts_level=ts_level,
+                ts_idx=self.dims["ts_id"],
+                signal_idx=self.dims["signal_id"],
+                time_idx=self.dims["time_id"],
+                index_scale=1,  # times are not used here
+            )
+        expected = ~np.isnan(cells.todense())
+        axis = self.dims["signal_id"]
+        # the value channels of X (a view: with concatenate_time X also has times)
+        values = X[(slice(None),) * axis + (slice(0, expected.shape[axis]),)]
+        observed = expected & ~np.isnan(values)
+        if concatenate_time:
+            exists = ~np.isnan(T)  # a step has a time exactly where it exists
+            expected = np.concatenate([expected, exists], axis=axis)
+            observed = np.concatenate([observed, exists], axis=axis)
+        return X, T, observed, expected
 
     def to_tslearn(
         self,

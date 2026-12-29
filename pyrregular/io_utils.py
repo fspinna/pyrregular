@@ -480,10 +480,21 @@ def read_csv(
     time_index_as_datetime=True,
     verbose=False,
     attrs=None,
+    keep_missing=False,
     **kwargs,
 ):
+    """Build the sparse DataArray from long-format rows (one row per observation).
+
+    keep_missing: what a row with an empty or NaN value means. False (default):
+    nothing, the cell stays empty, as if the row were not there. True: a value
+    was expected at that time but is missing; the cell is stored with an explicit
+    NaN, so it keeps its place in the series (``to_dense(return_mask=True)`` then
+    tells it apart from padding) and ``attrs["explicit_missing"]`` is set to True.
+    """
     if attrs is None:
         attrs = {}
+    if keep_missing:
+        attrs = {**attrs, "explicit_missing": True}
     if dims is None:  # there are no static variables
         dims = {"ts_id": [], "signal_id": [], "time_id": []}
     if reader_fun is None:
@@ -537,15 +548,16 @@ def read_csv(
     )
     data = np.concatenate(data) if data else np.zeros(0)
 
-    # one value per cell: the last row wins, and a missing value (NaN) leaves the
-    # cell empty, as when assigning into a sparse.DOK
+    # one value per cell: the last row wins. A missing value (NaN) leaves the cell
+    # empty, as when assigning into a sparse.DOK, unless keep_missing: then it is
+    # stored as an explicit NaN (expected but missing)
     order = np.lexsort(coords[::-1])  # stable: rows of a cell stay in input order
     coords, data = coords[:, order], data[order]
     if data.size:
         last = np.ones(data.size, dtype=bool)
         last[:-1] = (coords[:, 1:] != coords[:, :-1]).any(axis=0)
         coords, data = coords[:, last], data[last]
-    keep = ~np.isnan(data)
+    keep = np.ones(data.size, dtype=bool) if keep_missing else ~np.isnan(data)
     shape = (series.size, signals.size, times.size)
     matrix = sparse.COO(
         coords[:, keep],
