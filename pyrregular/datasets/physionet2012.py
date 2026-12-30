@@ -17,135 +17,87 @@ class Physionet2012(ReaderInterface):
 
     @staticmethod
     def _fix_intermediate_version(data: DataArray, verbose=True) -> DataArray:
-        mapping = {"a": "train", "b": "test"}
+        # the protocol of the challenge: sets a and b for training, set c (the final
+        # hidden test set, whose outcomes were released afterwards) for testing.
+        # data-v1 had sets a (train) and b (test) only; the set of each record is in
+        # the `set` coordinate.
+        mapping = {"a": "train", "b": "train", "c": "test"}
         split = data["set"].to_numpy()
         split = [mapping[split[i]] for i in range(len(split))]
         data = data.assign_coords(split_default=("ts_id", split))
         return data
 
 
-def time_str_to_seconds(time_str):
-    hours, minutes = map(int, time_str.split(":"))
-    return hours * 3600 + minutes * 60
+GENERAL_DESCRIPTORS = ["RecordID", "Age", "Gender", "Height", "ICUType"]
+OUTCOMES = ["SAPS-I", "SOFA", "Length_of_stay", "Survival", "In-hospital_death"]
 
 
-def process_files(file_list, set_name, possible_columns, general_descriptors):
-    processed_dfs = pd.DataFrame()
-    for file in file_list:
+def _read_set(folder, set_name):
+    """The records of one challenge set, in long format (one row per measurement)."""
+    records = []
+    for i, file in enumerate(sorted(folder.glob("*.txt"))):
         df = pd.read_csv(file)
-        # if df["Time"].isna().sum() > 0:
-        #     print(file)
-        df["Count"] = df.groupby(["Time", "Parameter"]).cumcount()
-        pivot_no_agg = (
-            df.pivot(index=["Time", "Count"], columns="Parameter", values="Value")
-            .reset_index()
-            .drop(columns="Count")
-        )
-        pivot_no_agg["Weight"] = pivot_no_agg["Weight"].replace(-1, np.nan)
-        desired_columns = sorted(
-            list(set(list(pivot_no_agg.columns) + possible_columns))
-        )
-        final_pivoted_df = pivot_no_agg.reindex(columns=desired_columns)
-        # the general descriptors (first row) apply to every row of the record;
-        # .to_numpy(): pandas >= 3 no longer broadcasts a Series across rows here
-        final_pivoted_df[general_descriptors] = (
-            final_pivoted_df[general_descriptors].iloc[0].to_numpy()
-        )
-        final_pivoted_df["set"] = set_name
-        processed_dfs = pd.concat([processed_dfs, final_pivoted_df])
-    return processed_dfs
+        df["record"] = i
+        records.append(df)
+    df = pd.concat(records, ignore_index=True)
+    # set c has 2,403 rows with no parameter name (values between 1.6 and 4.2, 1,029
+    # of them equal to the albumin measured at the same time). Which measurement
+    # they are is not known: they are dropped.
+    df = df[df["Parameter"].notna()]
+
+    # the general descriptors are the first rows of a record (time 00:00): one
+    # value per record. -1 means unknown.
+    is_descriptor = df["Parameter"].isin(GENERAL_DESCRIPTORS)
+    descriptors = (
+        df[is_descriptor]
+        .groupby(["record", "Parameter"])["Value"]
+        .first()
+        .unstack()
+        .reindex(columns=GENERAL_DESCRIPTORS)
+    )
+    unknown = ["Gender", "Height"]
+    descriptors[unknown] = descriptors[unknown].replace(-1, np.nan)
+
+    # everything else is a measurement
+    values = df[~is_descriptor & df["Value"].notna()]
+    # 12 records (3 in set a, 7 in b, 2 in c) have no time series: after the
+    # descriptors they only have the weight at admission. They are dropped.
+    admission_weight = (values["Parameter"] == "Weight") & (values["Time"] == "00:00")
+    has_series = set(values.loc[~admission_weight, "record"])
+    values = values[values["record"].isin(has_series)]
+    # a weight of -1 means unknown
+    values = values[~((values["Parameter"] == "Weight") & (values["Value"] == -1))]
+    values = values.join(descriptors, on="record")
+
+    hours_minutes = values["Time"].str.split(":", expand=True).astype(int)
+    values["Time_ID"] = hours_minutes[0] * 3600 + hours_minutes[1] * 60
+    values["set"] = set_name
+    return values.rename(columns={"Parameter": "variable", "Value": "value"}).drop(
+        columns="record"
+    )
 
 
 def _dataset_physionet2012(filenames: dict):
-    possible_columns = [
-        "RecordID",
-        "Age",
-        "Gender",
-        "Height",
-        "ICUType",
-        "Weight",
-        "Albumin",
-        "ALP",
-        "ALT",
-        "AST",
-        "Bilirubin",
-        "BUN",
-        "Cholesterol",
-        "Creatinine",
-        "DiasABP",
-        "FiO2",
-        "GCS",
-        "Glucose",
-        "HCO3",
-        "HCT",
-        "HR",
-        "K",
-        "Lactate",
-        "Mg",
-        "MAP",
-        "MechVent",
-        "Na",
-        "NIDiasABP",
-        "NIMAP",
-        "NISysABP",
-        "PaCO2",
-        "PaO2",
-        "pH",
-        "Platelets",
-        "RespRate",
-        "SaO2",
-        "SysABP",
-        "Temp",
-        "TropI",
-        "TropT",
-        "Urine",
-        "WBC",
-    ]
-    general_descriptors = ["RecordID", "Age", "Gender", "Height", "ICUType"]
-
-    static_columns = [
-        "Age",
-        "Gender",
-        "Height",
-        "ICUType",
-        "SAPS-I",
-        "SOFA",
-        "Length_of_stay",
-        "Survival",
-        "In-hospital_death",
-    ]
-
-    set_a_files = sorted([file for file in filenames["set-a"].glob("*.txt")])
-    set_b_files = sorted(
-        [file for file in filenames["set-b"].glob("*.txt") if file.name != "143656.txt"]
-    )
-    # "143656.txt" is an emtpy record, containing only patient information and no measurements
-
-    outcomes = pd.concat(
-        [pd.read_csv(filenames["Outcomes-a"]), pd.read_csv(filenames["Outcomes-b"])]
-    )
-
-    dfs_a = process_files(set_a_files, "a", possible_columns, general_descriptors)
-    dfs_b = process_files(set_b_files, "b", possible_columns, general_descriptors)
-    dfs = pd.concat([dfs_a, dfs_b])
-    dfs = dfs.join(outcomes.set_index("RecordID"), on="RecordID")
-    dfs["Time_ID"] = dfs["Time"].apply(time_str_to_seconds)
-    dfs_melted = dfs.melt(
-        id_vars=static_columns + ["Time_ID", "Time", "RecordID"] + ["set"]
-    )
-    dfs_melted = dfs_melted[dfs_melted["value"].notna()].reset_index(drop=True)
-    for i in range(len(dfs_melted)):
-        yield dfs_melted.iloc[i : i + 1].to_dict(orient="records")[0]
+    for set_name in SETS:
+        outcomes = pd.read_csv(filenames[f"Outcomes-{set_name}"])
+        # -1 means unknown. Survival is left as it is: there -1 is a value of its own.
+        unknown = ["SAPS-I", "SOFA", "Length_of_stay"]
+        outcomes[unknown] = outcomes[unknown].replace(-1, np.nan)
+        values = _read_set(filenames[f"set-{set_name}"], set_name)
+        yield values.join(outcomes.set_index("RecordID"), on="RecordID")
 
 
-def read_physionet2012(verbose=False):
-    attrs = load_yaml(str(data_original_folder() / "physionet2012/attrs.yml"))
+SETS = ("a", "b", "c")
+
+
+def read_physionet2012(verbose=False, folder=None):
+    if folder is None:
+        folder = data_original_folder() / "physionet2012"
+    attrs = load_yaml(str(folder / "attrs.yml"))
     return read_csv(
         filenames={
-            "set-a": data_original_folder() / "physionet2012/set-a",
-            "set-b": data_original_folder() / "physionet2012/set-b",
-            "Outcomes-a": data_original_folder() / "physionet2012/Outcomes-a.txt",
-            "Outcomes-b": data_original_folder() / "physionet2012/Outcomes-b.txt",
+            **{f"set-{s}": folder / f"set-{s}" for s in SETS},
+            **{f"Outcomes-{s}": folder / f"Outcomes-{s}.txt" for s in SETS},
         },
         ts_id="RecordID",
         time_id="Time_ID",

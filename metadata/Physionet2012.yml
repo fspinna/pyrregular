@@ -17,10 +17,13 @@ configs:
       - Survival  # days until death
       - Length_of_stay  # outcome, known only after the stay
       - SOFA  # severity score, recorded with the outcomes
-      - set  # the challenge set (a, b): it is the split
+      - set  # the challenge set (a, b, c): it defines the split
   regression:
     task: regression
     split: split_default
-    target: SAPS-I
+    target: Length_of_stay
     exclude_from_features:
-      - set  # the challenge set (a, b): it is the split
+      - In-hospital_death  # outcome, known only after the stay
+      - Survival  # days until death: outcome
+      - SOFA  # severity score, recorded with the outcomes
+      - set  # the challenge set (a, b, c): it defines the split
