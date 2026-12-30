@@ -27,10 +27,8 @@ class Abf(ReaderInterface):
     def _fix_intermediate_version(data: DataArray, verbose=True) -> DataArray:
         split_default = ["train" if i == 1 else "test" for i in data["split"]]
         data = data.assign_coords(split_default=("ts_id", split_default))
-        # the following is necessary to make the data compatible with some model benchmarks
-        data = data.assign_coords(
-            time_id=("time_id", (data["time_id"].to_numpy() * 100_000_000).astype(int))
-        )
+        # times stay as generated, floats in [0, 1]. data-v1 stored them as
+        # int(t * 1e8), which made different times collide.
         data = data.rename({"class_default": "class_labels"})
         data = data.rename({"y": "class_default"})
         return data
