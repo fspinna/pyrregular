@@ -17,6 +17,13 @@ The base class turns it into the three tensors these models expect:
 Training uses skorch: Adam, cross-entropy, a stratified validation split
 (``val_size``) and early stopping on the validation loss that restores the best
 epoch.
+
+To train the torch module yourself, without skorch::
+
+    clf = MTANDClassifier().fit_scaling(X_train)
+    x, t = clf.to_tensors(X_train)
+    module = clf.build_module(n_classes=3)
+    logits = module(x, t)
 """
 
 import warnings
@@ -114,6 +121,42 @@ class TimeAwareTorchClassifier(ClassifierMixin, BaseEstimator):
             "x": x.astype(np.float32),
             "t": times.astype(np.float32),
         }
+
+    # direct use of the torch module -----------------------------------------
+
+    def fit_scaling(self, X):
+        """Learn the scaling of values and times from training data, without
+        training a network. Use it with ``to_tensors`` and ``build_module`` to
+        train the torch module with your own loop."""
+        values, times = self._split_input(X)
+        self._fit_scaling(values, times)
+        self.n_features_ = values.shape[1]
+        return self
+
+    def to_tensors(self, X):
+        """The inputs of the torch module for ``X`` (the array returned by
+        ``to_dense(concatenate_time=True)``), as two tensors:
+
+        - ``x``: (n_series, n_steps, 2 * n_signals), scaled values (0 where not
+          observed) followed by the observation mask;
+        - ``t``: (n_series, n_steps), scaled times (0 on padding).
+
+        Needs ``fit`` or ``fit_scaling`` first.
+        """
+        if not hasattr(self, "time_scale_"):
+            raise ValueError("Call fit or fit_scaling on the training data first.")
+        arrays = self._tensors(X)
+        return torch.from_numpy(arrays["x"]), torch.from_numpy(arrays["t"])
+
+    def build_module(self, n_classes):
+        """A new, untrained torch module with this classifier's hyperparameters,
+        called as ``module(x, t)`` on the tensors of ``to_tensors``. Needs
+        ``fit`` or ``fit_scaling`` first."""
+        if not hasattr(self, "n_features_"):
+            raise ValueError("Call fit or fit_scaling on the training data first.")
+        return self._module_class(
+            input_dim=self.n_features_, n_classes=n_classes, **self._module_params()
+        )
 
     # sklearn API -----------------------------------------------------------
 

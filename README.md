@@ -127,20 +127,29 @@ There are several pipelines available in `pyrregular.models`:
 | `skorch`       | Horn et al. (2020)                                       | **seft**        | time-aware set function with attention (SeFT-Attn)            | `torch`      |
 | `skorch`       | Shukla & Marlin (2019)                                   | **ipnet**       | time-aware interpolation-prediction network                   | `torch`      |
 | `skorch`       | Che et al. (2018)                                        | **grud_time**   | gated recurrent unit with decay on the real timestamps        | `torch`      |
+| `skorch`       | Vaswani et al. (2017)                                    | **transformer_time** | Transformer encoder with a continuous-time encoding      | `torch`      |
+| `skorch`       | Che et al. (2018)                                        | **gru_simple**  | GRU on values, mask and time since the last observation       | `torch`      |
 | `scikit-learn` |                                                          | **summary_stats** | per-signal mean, std, min, max + random forest baseline     | none         |
+| `scikit-learn` |                                                          | **sampling_stats** | statistics of when each signal is observed + random forest baseline | none  |
 
 **Notes**
 - `iborf` is in `pyrregular.models.borf` (`from pyrregular.models.borf import iborf_pipeline`) and uses the
   timestamps: give it `X, _ = da.irr.to_dense(concatenate_time=True, normalize_time=True)`.
-- `mtand`, `seft`, `ipnet` and `grud_time` use the real timestamps: give them
+- `mtand`, `seft`, `ipnet`, `grud_time`, `transformer_time` and `gru_simple` use the real timestamps: give them
   `X, _ = da.irr.to_dense(concatenate_time=True)` (they rescale the times themselves). Each is in the
   module of the same name (e.g. `from pyrregular.models.mtand import mtand_pipeline`). They share the
   same training defaults (batch size 32, up to 1000 epochs, early stopping with patience 50, Adam with
   learning rate 0.001) and are not tuned per dataset. `grud_time` is the same model as `grud`, but
   measures the time since each observation on the real timestamps instead of in steps.
+  Each one is also a plain torch module: `clf.fit_scaling(X_train)`, `x, t = clf.to_tensors(X_train)` and
+  `module = clf.build_module(n_classes)` give you the tensors and the network to train with your own loop.
 - `summary_stats` (`from pyrregular.models.summary_stats import summary_stats_rf_pipeline`) is a
   simple baseline: if a method does not beat it on a dataset, that dataset does not test the shape
   of the series.
+- `sampling_stats` (`from pyrregular.models.sampling_stats import sampling_stats_rf_pipeline`) is the
+  companion baseline: it never looks at the values, only at when each signal is observed (give it
+  `X, _ = da.irr.to_dense(concatenate_time=True)`). Together the two baselines show whether a dataset
+  can be solved from the values, from the sampling pattern, or from neither.
 - `raindrop` also needs `torch-scatter`, built for your torch/CUDA version
   (see the [PyG install instructions](https://github.com/rusty1s/pytorch_scatter#installation)).
 - To reproduce the paper, `list_paper_models()` lists its 12 models (the last five models of the

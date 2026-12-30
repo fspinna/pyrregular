@@ -43,6 +43,7 @@ PIPELINES = [
     ("borf", "iborf_pipeline", ["fast_borf", "lightgbm"], True),
     ("brits", "brits_pipeline", ["pypots"], False),
     ("grud", "grud_pipeline", ["pypots"], False),
+    ("gru_simple", "gru_simple_pipeline", ["torch", "skorch"], True),
     ("grud_time", "grud_time_pipeline", ["torch", "skorch"], True),
     ("ipnet", "ipnet_pipeline", ["torch", "skorch"], True),
     ("knn", "knn_dtw", ["tslearn"], False),
@@ -55,8 +56,10 @@ PIPELINES = [
     ("saits", "saits_pipeline", ["pypots"], False),
     ("seft", "seft_pipeline", ["torch", "skorch"], True),
     ("svm", "svm_pipeline", ["sktime", "tslearn"], False),
+    ("sampling_stats", "sampling_stats_rf_pipeline", [], True),
     ("summary_stats", "summary_stats_rf_pipeline", [], False),
     ("timesnet", "timesnet_pipeline", ["pypots"], False),
+    ("transformer_time", "transformer_time_pipeline", ["torch", "skorch"], True),
 ]
 
 
@@ -144,7 +147,14 @@ def test_svm_predict_proba_any_labels(data):
     )
 
 
-TIME_AWARE_TORCH = ["mtand", "seft", "grud_time", "ipnet"]
+TIME_AWARE_TORCH = [
+    "mtand",
+    "seft",
+    "grud_time",
+    "ipnet",
+    "gru_simple",
+    "transformer_time",
+]
 
 
 @pytest.mark.parametrize("module", TIME_AWARE_TORCH)
@@ -167,3 +177,26 @@ def test_time_aware_torch_needs_the_time_channel(data, module):
     pipeline = _pipeline(module, f"{module}_pipeline", ["torch", "skorch"])
     with pytest.raises(ValueError, match="concatenate_time"):
         _short(clone(pipeline)).fit(X[train][:, :1], y[train])
+
+
+@pytest.mark.parametrize("module", TIME_AWARE_TORCH)
+def test_time_aware_torch_module_can_be_used_directly(data, module):
+    import torch
+
+    _, X_time, y, train = data
+    pipeline = clone(_pipeline(module, f"{module}_pipeline", ["torch", "skorch"]))
+    with pytest.raises(ValueError, match="fit_scaling"):
+        pipeline.to_tensors(X_time[train])
+    pipeline.fit_scaling(X_time[train])
+    x, t = pipeline.to_tensors(X_time[train])
+    n_series, n_channels, n_steps = X_time[train].shape
+    assert x.shape == (n_series, n_steps, 2 * (n_channels - 1))
+    assert t.shape == (n_series, n_steps)
+    assert x.dtype == t.dtype == torch.float32
+    assert not torch.isnan(x).any() and not torch.isnan(t).any()
+    net = pipeline.build_module(n_classes=2)
+    assert isinstance(net, torch.nn.Module)
+    out = net(x, t)
+    logits = out[0] if isinstance(out, tuple) else out
+    assert logits.shape == (n_series, 2)
+    logits.sum().backward()  # trainable with a plain torch loop

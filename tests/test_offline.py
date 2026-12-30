@@ -1525,3 +1525,38 @@ def test_summary_statistics_features():
             [3.5, 0.5, np.std([2, 2, 2, 8]), 0.5, 2.0, 0.0, 8.0, 1.0],
         ],
     )
+
+
+def test_sampling_statistics_features():
+    from pyrregular.models.sampling_stats import SamplingStatistics
+
+    X = np.array(
+        [
+            # signal 1 at t = 0, 1, 4; signal 2 at t = 1; times 0, 1, 4 and padding
+            [[5.0, 7.0, 9.0, nan], [nan, 2.0, nan, nan], [0.0, 1.0, 4.0, nan]],
+            # both signals observed at the same two times
+            [[1.0, 1.0, nan, nan], [3.0, 3.0, nan, nan], [10.0, 20.0, nan, nan]],
+        ]
+    )
+    F = SamplingStatistics().fit(X).transform(X)
+    assert F.shape == (2, 11 * 2 + 4)
+    count, fraction = F[:, 0:2], F[:, 2:4]
+    gap_mean, gap_std, gap_min, gap_max = F[:, 4:6], F[:, 6:8], F[:, 8:10], F[:, 10:12]
+    where_mean, where_median = F[:, 12:14], F[:, 18:20]
+    np.testing.assert_allclose(count, [[3, 1], [2, 2]])
+    np.testing.assert_allclose(fraction, [[1, 1 / 3], [1, 1]])
+    np.testing.assert_allclose(gap_mean, [[2.0, 0.0], [10.0, 10.0]])  # one obs: no gap
+    np.testing.assert_allclose(gap_std, [[1.0, 0.0], [0.0, 0.0]])
+    np.testing.assert_allclose(gap_min, [[1.0, 0.0], [10.0, 10.0]])
+    np.testing.assert_allclose(gap_max, [[3.0, 0.0], [10.0, 10.0]])
+    # times on the series' own span: 0, 0.25, 1 for the first series
+    np.testing.assert_allclose(where_mean, [[1.25 / 3, 0.25], [0.5, 0.5]])
+    np.testing.assert_allclose(where_median, [[0.25, 0.25], [0.5, 0.5]])
+    # series: timestamps, duration, mean and std of the gaps between timestamps
+    np.testing.assert_allclose(F[:, -4:], [[3, 4, 2, 1], [2, 10, 10, 0]])
+    # the values are never used
+    Y = X.copy()
+    Y[:, :2] = np.where(np.isnan(X[:, :2]), nan, 123.0)
+    np.testing.assert_array_equal(SamplingStatistics().fit(Y).transform(Y), F)
+    with pytest.raises(ValueError, match="concatenate_time"):
+        SamplingStatistics().fit(X[:, :1])
