@@ -11,6 +11,7 @@ from pyrregular.data_utils import (
 )
 from pyrregular.data_versions import build_provenance
 from pyrregular.io_utils import load_from_file, load_yaml, save_to_file
+from pyrregular.ragged import save_netcdf
 
 
 class ReaderInterface(ABC):
@@ -39,10 +40,10 @@ class ReaderInterface(ABC):
     def save_final_version(cls, verbose=True, allow_dirty=False):
         data = cls.load_intermediate_version()
         data = cls.fix_intermediate_version(data, verbose, allow_dirty=allow_dirty)
-        save_to_file(
-            data_array=data,
-            filename=data_final_folder()
-            / (str(cls.__get_name_from_classname()) + ".h5"),
+        # final files are netCDF in the ragged layout (data-v2); intermediate
+        # files stay in the old HDF5 layout
+        save_netcdf(
+            data, data_final_folder() / (str(cls.__get_name_from_classname()) + ".nc")
         )
 
     @classmethod
@@ -80,7 +81,7 @@ class ReaderInterface(ABC):
     @classmethod
     def load_final_version(cls) -> DataArray:
         data = load_from_file(
-            f"{data_final_folder() / cls.__get_name_from_classname()}.h5"
+            f"{data_final_folder() / cls.__get_name_from_classname()}.nc"
         )
         return data
 

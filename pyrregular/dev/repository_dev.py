@@ -9,7 +9,9 @@ from pyrregular.data_versions import _PACKAGE_DIR, next_data_version
 def new_registry_from_data_folder(folder=data_final_folder()):
     folder = pathlib.Path(folder)
     new_registry = {}
-    for file in list(pathlib.Path(folder).glob("*.*")):
+    # the final files of data-v2 on are netCDF; the .h5 files of data-v1 may sit
+    # in the same folder and are not part of the new registry
+    for file in sorted(pathlib.Path(folder).glob("*.nc")):
         new_registry[file.name] = pooch.file_hash(str(folder / file.name))
     return new_registry
 

@@ -44,7 +44,7 @@ pip install pyrregular
 
 ```python
 from pyrregular import load_dataset
-df = load_dataset("Garment.h5")
+df = load_dataset("Garment")
 ```
 
 The files are versioned with git tags (`data-v1`, ...); each pyrregular release

@@ -4,9 +4,14 @@ import xarray as xr
 from sklearn.preprocessing import LabelEncoder
 from tqdm import tqdm
 
-from pyrregular.data_utils import data_final_folder, data_original_folder
+from pyrregular.data_utils import (
+    data_final_folder,
+    data_original_folder,
+    metadata_folder,
+)
 from pyrregular.data_versions import build_provenance
-from pyrregular.io_utils import save_to_file
+from pyrregular.io_utils import load_yaml
+from pyrregular.ragged import save_netcdf
 
 univariate_variable_length = [
     "AllGestureWiimoteX",
@@ -57,20 +62,12 @@ def save_fixed_dataset(dataset_name, allow_dirty=False):
     )
     le = LabelEncoder()
     target_num = le.fit_transform(target)
-    metadata = dict(
-        title=dataset_name,
-        authors="TODO",
-        license="TODO",
-        source="https://timeseriesclassification.com/",
-        configs=dict(
-            default=dict(
-                task="classification",
-                split="split_default",
-                target="class_default",
-            )
-        ),
-        **build_provenance(allow_dirty=allow_dirty),
-    )
+    # title, license, citation and task configs come from metadata/<name>.yml, as
+    # for the other builders (data-v1 files carried placeholders instead). The
+    # underscore keys of those files are build stamps of data-v1.
+    metadata = load_yaml(str(metadata_folder() / f"{dataset_name}.yml"))
+    metadata = {k: v for k, v in metadata.items() if not k.startswith("_")}
+    metadata = {**build_provenance(allow_dirty=allow_dirty), **metadata}
     df = xr.DataArray(
         X_coo,
         dims=["ts_id", "signal_id", "time_id"],
@@ -86,10 +83,7 @@ def save_fixed_dataset(dataset_name, allow_dirty=False):
         label=("ts_id", target),
     )
     df.attrs = metadata
-    save_to_file(
-        data_array=df,
-        filename=data_final_folder() / (dataset_name + ".h5"),
-    )
+    save_netcdf(df, data_final_folder() / (dataset_name + ".nc"))
 
 
 def save_fixed_datasets():

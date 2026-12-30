@@ -33,7 +33,8 @@ def metadata_folder():
 
 
 def list_final_datasets():
-    return sorted(list(data_final_folder().glob("*.h5")))
+    """The final files built for the next data version (netCDF, ragged layout)."""
+    return sorted(list(data_final_folder().glob("*.nc")))
 
 
 def list_metadata_files():

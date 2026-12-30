@@ -1317,3 +1317,37 @@ def test_pamap2_splits_by_subject(tmp_path):
     assert out["subject_id"].values.tolist() == ["P101", "P106", "O108", "O109"]
     assert out["split_default"].values.tolist() == ["train", "test", "test", "train"]
     assert out["class_default"].values.tolist() == [0, 0, 1, 1]
+
+
+def test_builders_write_final_files_as_ragged_netcdf(tmp_path, monkeypatch, da):
+    # the final file of a builder is netCDF in the ragged layout, with provenance
+    from pyrregular import reader_interface
+    from pyrregular.dev.repository_dev import new_registry_from_data_folder
+    from pyrregular.ragged import is_ragged_file
+    from pyrregular.reader_interface import ReaderInterface
+
+    class Toy(ReaderInterface):
+        @staticmethod
+        def read_original_version(verbose=False):
+            return da
+
+        @staticmethod
+        def _fix_intermediate_version(data, verbose=True):
+            return data.assign_coords(split_default=("ts_id", ["train", "test"]))
+
+    for folder in ("data_final_folder", "data_intermediate_folder"):
+        monkeypatch.setattr(reader_interface, folder, lambda: tmp_path)
+    metadata = {"title": "Toy", "configs": {"default": {"task": "other"}}}
+    monkeypatch.setattr(Toy, "_get_metadata", classmethod(lambda cls: metadata))
+
+    Toy.save_intermediate_version()
+    Toy.save_final_version(allow_dirty=True)
+    assert (tmp_path / "Toy.h5").exists()  # intermediate: old layout
+    assert is_ragged_file(tmp_path / "Toy.nc")
+    final = Toy.load_final_version()
+    assert final.attrs["title"] == "Toy"
+    assert final.attrs["data_version"] == "data-v2"
+    assert final["split_default"].values.tolist() == ["train", "test"]
+    np.testing.assert_array_equal(final.data.todense(), da.data.todense())
+    # the registry of the new version lists the netCDF files only
+    assert list(new_registry_from_data_folder(tmp_path)) == ["Toy.nc"]
