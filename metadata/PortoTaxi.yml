@@ -5,6 +5,9 @@ source: https://archive.ics.uci.edu/dataset/339/taxi+service+trajectory+predicti
 license: CC-BY-4.0
 license_source: https://archive.ics.uci.edu/dataset/339/taxi+service+trajectory+prediction+challenge+ecml+pkdd+2015
 citation: https://doi.org/10.24432/C55W25
+notes:
+ - trips with no missing data and 20 to 119 points that start in the first 30 days of the challenge's train.csv; points after those 30 days are dropped (19 trips are shorter)
+ - the class is CALL_TYPE (A central, B taxi stand, C other)
 configs:
   default:
     task: classification
