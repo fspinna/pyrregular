@@ -169,9 +169,9 @@ def save_netcdf(da, path, complevel=1):
                 "complevel": complevel,
                 "shuffle": kind != "f",
             }
-        elif kind == "M":  # exact: integer nanoseconds
+        elif kind == "M":  # exact: integers in the coarsest unit that loses nothing
             encoding[name] = {
-                "units": "nanoseconds since 1970-01-01",
+                "units": f"{_exact_time_unit(variable.values)} since 1970-01-01",
                 "dtype": "int64",
                 "zlib": True,
                 "complevel": complevel,
@@ -203,6 +203,21 @@ def _check_unique_labels(da, dim):
             f"{dim} has {repeated.size} repeated label(s) (e.g. {examples}); "
             "the labels of a dimension must be unique"
         )
+
+
+def _exact_time_unit(times):
+    """Coarsest of seconds, milliseconds, microseconds, nanoseconds that stores
+    the datetimes exactly. Whole seconds written as seconds compress about three
+    times better than the same instants written as nanoseconds."""
+    nanoseconds = np.asarray(times).astype("datetime64[ns]").astype(np.int64)
+    for unit, size in (
+        ("seconds", 10**9),
+        ("milliseconds", 10**6),
+        ("microseconds", 10**3),
+    ):
+        if not (nanoseconds % size).any():
+            return unit
+    return "nanoseconds"
 
 
 def _is_sorted(coords):
