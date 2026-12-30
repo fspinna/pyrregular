@@ -359,13 +359,13 @@ def read_mimic3(verbose=False):
     )
 
 
-class Mimic3(ReaderInterface):
+class Mimic3Demo(ReaderInterface):
     @staticmethod
     def read_original_version(verbose=False):
         return read_mimic3(verbose=verbose)
 
 
 if __name__ == "__main__":
-    # Mimic3.save_unfixed(True)
-    # Mimic3.save_fixed(True)
-    df = Mimic3.load_final_version()
+    # Mimic3Demo.save_unfixed(True)
+    # Mimic3Demo.save_fixed(True)
+    df = Mimic3Demo.load_final_version()

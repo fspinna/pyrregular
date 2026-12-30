@@ -8,7 +8,7 @@ from pyrregular.io_utils import read_csv
 from pyrregular.reader_interface import ReaderInterface
 
 
-class Taxi(ReaderInterface):
+class PortoTaxi(ReaderInterface):
     fast_to_test = False
 
     @staticmethod
@@ -69,11 +69,11 @@ def read_taxi(verbose=False):
 
 
 if __name__ == "__main__":
-    # Taxi.save_unfixed(False)
-    # Taxi.save_fixed(True)
+    # PortoTaxi.save_unfixed(False)
+    # PortoTaxi.save_fixed(True)
 
-    # print(Taxi.read(False))
-    # print(Taxi.load_unfixed())
-    # print(Taxi.load_fixed())
-    Taxi.save_final_version()
-    df = Taxi.load_final_version()
+    # print(PortoTaxi.read(False))
+    # print(PortoTaxi.load_unfixed())
+    # print(PortoTaxi.load_fixed())
+    PortoTaxi.save_final_version()
+    df = PortoTaxi.load_final_version()

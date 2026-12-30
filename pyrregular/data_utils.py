@@ -55,12 +55,12 @@ PAPER_DATASETS = [
     "Garment",
     "GeolifeSupervised",
     "Ldfpa",
-    "Mimic3",
+    "Mimic3Demo",
     "Pamap2",
     "Physionet2012",
     "Physionet2019",
     "Seabirds",
-    "Taxi",
+    "PortoTaxi",
     "Vehicles",
     # UEA/UCR: variable-length univariate
     "AllGestureWiimoteX",
@@ -90,8 +90,16 @@ PAPER_DATASETS = [
 ]
 
 
-def list_paper_datasets():
-    return sorted(f"{name}.h5" for name in PAPER_DATASETS)
+def list_paper_datasets(data_version=None):
+    """The files of the paper's datasets in a data version (``None``: the default).
+
+    ``PAPER_DATASETS`` holds today's names; a renamed dataset resolves to the
+    name it has in the requested version (``Mimic3Demo`` is ``Mimic3.h5`` in
+    data-v1).
+    """
+    from pyrregular.data_versions import dataset_file
+
+    return sorted(dataset_file(name, data_version) for name in PAPER_DATASETS)
 
 
 def infer_static_columns(df, id_column, dropna=False):

@@ -1246,3 +1246,29 @@ def test_renames_are_declared_for_future_versions_only():
         if renamed_in in registry_names:
             assert not set(names) & registry_names[renamed_in]
             assert set(names.values()) <= registry_names[renamed_in]
+
+
+def test_renamed_datasets_use_the_new_name_everywhere():
+    # builders, task configs and the paper list use the name of the next data version
+    from pyrregular.data_utils import (
+        PAPER_DATASETS,
+        list_metadata_files,
+        metadata_folder,
+    )
+    from pyrregular.data_versions import RENAMED
+
+    configs = {file.stem for file in list_metadata_files()}
+    builders = (metadata_folder().parent / "pyrregular" / "datasets").glob("*.py")
+    code = "".join(file.read_text() for file in builders)
+    for renames in RENAMED.values():
+        for old, new in renames.items():
+            assert new in configs and old not in configs
+            assert f"class {new}(ReaderInterface)" in code
+            assert f"class {old}(ReaderInterface)" not in code
+            assert old not in PAPER_DATASETS
+
+
+def test_paper_datasets_resolve_in_data_v1():
+    files = list_paper_datasets("data-v1")
+    assert {"Mimic3.h5", "Taxi.h5"} <= set(files)
+    assert len(files) == 34

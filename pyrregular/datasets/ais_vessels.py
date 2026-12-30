@@ -15,7 +15,7 @@ from pyrregular.io_utils import (
 from pyrregular.reader_interface import ReaderInterface
 
 
-class Ais(ReaderInterface):
+class AisVessels(ReaderInterface):
     @staticmethod
     def read_original_version(verbose=False):
         return read_ais(verbose=verbose)
@@ -84,5 +84,5 @@ def read_ais(verbose=False):
 
 
 if __name__ == "__main__":
-    # Ais.save_fixed()
-    df = Ais.load_final_version()
+    # AisVessels.save_fixed()
+    df = AisVessels.load_final_version()
