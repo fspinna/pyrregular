@@ -346,8 +346,8 @@ def read_csv_legacy(
     xarr["ts_id"] = xarr["ts_id"].astype("str")
     xarr["signal_id"] = xarr["signal_id"].astype("str")
     if xarr["time_id"].dtype.kind == "M":
-        # one unit everywhere (pandas >= 3 parses to [us]): to_dense's default
-        # index_scale=1e-9 and load_from_file both assume nanoseconds
+        # one unit everywhere (pandas >= 3 parses to [us]): load_from_file
+        # assumes nanoseconds
         xarr["time_id"] = xarr["time_id"].values.astype("datetime64[ns]")
 
     # Replace None with np.nan
@@ -623,8 +623,8 @@ def read_csv(
     xarr["ts_id"] = xarr["ts_id"].astype("str")
     xarr["signal_id"] = xarr["signal_id"].astype("str")
     if xarr["time_id"].dtype.kind == "M":
-        # one unit everywhere (pandas >= 3 parses to [us]): to_dense's default
-        # index_scale=1e-9 and load_from_file both assume nanoseconds
+        # one unit everywhere (pandas >= 3 parses to [us]): load_from_file
+        # assumes nanoseconds
         xarr["time_id"] = xarr["time_id"].values.astype("datetime64[ns]")
 
     # Replace None with np.nan

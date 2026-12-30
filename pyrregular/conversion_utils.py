@@ -62,13 +62,13 @@ def _user_stacklevel():
     return level
 
 
-def _time_scale(time_id, index_scale=None, normalize_time=False):
+def _time_scale(time_id, index_scale=None):
     """Factor that turns time_id into the float times returned by to_dense.
 
     An explicit index_scale is used as given. Otherwise datetimes become seconds,
-    whatever their unit. Numeric times are still multiplied by 1e-9 (a factor meant
-    for nanosecond datetimes), with a FutureWarning: from 0.6 they will be returned
-    unchanged. normalize_time rescales the times anyway, so it does not warn.
+    whatever their unit, and numeric times are returned unchanged. (Up to 0.4,
+    numeric times were multiplied by 1e-9, a factor meant for nanosecond
+    datetimes: pass index_scale=1e-9 to get those values.)
     """
     if index_scale is not None:
         return index_scale
@@ -76,17 +76,7 @@ def _time_scale(time_id, index_scale=None, normalize_time=False):
     if dtype.kind == "M":
         unit, count = np.datetime_data(dtype)
         return count * (np.timedelta64(1, unit) / np.timedelta64(1, "s"))
-    if not normalize_time:
-        warnings.warn(
-            "time_id is numeric, and the default index_scale multiplies it by 1e-9 "
-            "(a conversion meant for nanosecond datetimes). From pyrregular 0.6 "
-            "numeric times will be returned unchanged. Pass index_scale=1 to get "
-            "them unchanged now, or index_scale=1e-9 to keep the current values; "
-            "either silences this warning.",
-            FutureWarning,
-            stacklevel=_user_stacklevel(),
-        )
-    return 1e-9
+    return 1.0
 
 
 def _reset_time_index(
@@ -101,7 +91,7 @@ def _reset_time_index(
     concatenate_time=False,
     normalize_time=False,
 ):
-    index_scale = _time_scale(time_id, index_scale, normalize_time)
+    index_scale = _time_scale(time_id, index_scale)
     new_coords = remove_fill_values_from_time_idx(
         np.ascontiguousarray(arr.coords),
         ts_level=ts_level,
