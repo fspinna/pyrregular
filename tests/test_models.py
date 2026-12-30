@@ -43,14 +43,19 @@ PIPELINES = [
     ("borf", "iborf_pipeline", ["fast_borf", "lightgbm"], True),
     ("brits", "brits_pipeline", ["pypots"], False),
     ("grud", "grud_pipeline", ["pypots"], False),
+    ("grud_time", "grud_time_pipeline", ["torch", "skorch"], True),
+    ("ipnet", "ipnet_pipeline", ["torch", "skorch"], True),
     ("knn", "knn_dtw", ["tslearn"], False),
     ("lgbm", "lgbm_pipeline", ["sktime", "lightgbm"], False),
+    ("mtand", "mtand_pipeline", ["torch", "skorch"], True),
     ("ncde", "ncde_pipeline", ["jax", "equinox", "optax", "diffrax"], True),
     ("raindrop", "raindrop_pipeline", ["pypots", "torch_scatter"], False),
     ("rifc", "rifc_pipeline", ["sktime", "lightgbm"], False),
     ("rocket", "rocket_pipeline", ["sktime", "lightgbm"], False),
     ("saits", "saits_pipeline", ["pypots"], False),
+    ("seft", "seft_pipeline", ["torch", "skorch"], True),
     ("svm", "svm_pipeline", ["sktime", "tslearn"], False),
+    ("summary_stats", "summary_stats_rf_pipeline", [], False),
     ("timesnet", "timesnet_pipeline", ["pypots"], False),
 ]
 
@@ -61,6 +66,8 @@ def _short(model):
         model.model_params = {**model.model_params, "epochs": 1, "patience": 1}
     if hasattr(model, "max_iter") and hasattr(model, "print_step"):  # NCDE
         model.set_params(max_iter=2, print_step=1000)
+    if hasattr(model, "max_epochs"):  # skorch-based models
+        model.set_params(max_epochs=2)
     return model
 
 
@@ -135,3 +142,28 @@ def test_svm_predict_proba_any_labels(data):
     assert np.array_equal(
         model.classes_[proba.argmax(axis=1)], model.predict(X[~train])
     )
+
+
+TIME_AWARE_TORCH = ["mtand", "seft", "grud_time", "ipnet"]
+
+
+@pytest.mark.parametrize("module", TIME_AWARE_TORCH)
+def test_time_aware_torch_any_labels_and_seed(data, module):
+    _, X_time, y, train = data
+    pipeline = _pipeline(module, f"{module}_pipeline", ["torch", "skorch"])
+    labels = np.array(["run", "walk"])[y]
+    probas = []
+    for _ in range(2):
+        model = _short(clone(pipeline)).set_params(random_state=0)
+        model.fit(X_time[train], labels[train])
+        assert set(model.predict(X_time[~train])) <= {"run", "walk"}
+        probas.append(model.predict_proba(X_time[~train]))
+    np.testing.assert_allclose(probas[0], probas[1], rtol=1e-5)  # same seed
+
+
+@pytest.mark.parametrize("module", TIME_AWARE_TORCH)
+def test_time_aware_torch_needs_the_time_channel(data, module):
+    X, _, y, train = data
+    pipeline = _pipeline(module, f"{module}_pipeline", ["torch", "skorch"])
+    with pytest.raises(ValueError, match="concatenate_time"):
+        _short(clone(pipeline)).fit(X[train][:, :1], y[train])

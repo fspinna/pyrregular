@@ -1505,3 +1505,23 @@ def test_netcdf_stores_times_in_the_coarsest_exact_unit(tmp_path):
     stamps = np.array(["2020-01-01T00:00:00.000000001"], dtype="datetime64[ns]")
     assert _exact_time_unit(stamps) == "nanoseconds"
     assert _exact_time_unit(np.array([], dtype="datetime64[ns]")) == "seconds"
+
+
+def test_summary_statistics_features():
+    from pyrregular.models.summary_stats import SummaryStatistics
+
+    X = np.array(
+        [
+            [[1.0, 3.0, nan, nan], [nan, nan, nan, nan]],  # channel 2 never observed
+            [[2.0, 2.0, 2.0, 8.0], [0.0, 1.0, nan, nan]],
+        ]
+    )
+    F = SummaryStatistics().fit(X).transform(X)
+    # columns: mean x2, std x2, min x2, max x2
+    np.testing.assert_allclose(
+        F,
+        [
+            [2.0, 0.0, 1.0, 0.0, 1.0, 0.0, 3.0, 0.0],
+            [3.5, 0.5, np.std([2, 2, 2, 8]), 0.5, 2.0, 0.0, 8.0, 1.0],
+        ],
+    )
