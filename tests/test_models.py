@@ -181,7 +181,7 @@ def test_time_aware_torch_needs_the_time_channel(data, module):
 
 @pytest.mark.parametrize("module", TIME_AWARE_TORCH)
 def test_time_aware_torch_module_can_be_used_directly(data, module):
-    import torch
+    torch = pytest.importorskip("torch")
 
     _, X_time, y, train = data
     pipeline = clone(_pipeline(module, f"{module}_pipeline", ["torch", "skorch"]))
