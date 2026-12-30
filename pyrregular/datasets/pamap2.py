@@ -3,7 +3,6 @@ import glob
 import numpy as np
 import pandas as pd
 import sparse
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 from tqdm.auto import tqdm
 from xarray import DataArray
@@ -32,19 +31,20 @@ class Pamap2(ReaderInterface):
         le = LabelEncoder()
         y = le.fit_transform(data["activity_id"].values)
 
-        ts_id_train, _, _, _ = train_test_split(
-            data["ts_id"], y, test_size=0.3, stratify=y, random_state=42
-        )
-        ts_id_train = set(ts_id_train.values)
-        train_or_test = [
-            "train" if i in ts_id_train else "test" for i in data["ts_id"].values
-        ]
+        # split by subject: the test subjects are never seen in training. 106 and
+        # 108 are the pair that leaves at least two test series for each of the 16
+        # activities (playing_soccer was recorded for subjects 108 and 109 only).
+        # data-v1 split the series at random, so every subject was on both sides.
+        subjects = [s[1:] for s in data["subject_id"].values]  # "P106" -> "106"
+        train_or_test = ["test" if s in TEST_SUBJECTS else "train" for s in subjects]
         data = data.assign_coords(
             split_default=("ts_id", train_or_test), class_default=("ts_id", y)
         )
 
         return data
 
+
+TEST_SUBJECTS = {"106", "108"}
 
 activity_names = {
     0: "transient",

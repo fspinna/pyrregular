@@ -13,3 +13,4 @@ configs:
     exclude_from_features:
       - activity_id  # the class, original coding
       - activity_name  # the class label as text
+      - subject_id  # the subject: it is the split
