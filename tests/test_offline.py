@@ -641,13 +641,16 @@ def test_read_csv_accepts_readers_of_rows_and_of_dataframes(tmp_path):
         )
 
 
-def test_to_dense_numeric_time_default_warns_and_keeps_values(da):
-    # numeric times: the default still multiplies by 1e-9 in 0.5, with a FutureWarning
-    with pytest.warns(FutureWarning, match="index_scale") as record:
+def test_to_dense_numeric_times_are_returned_unchanged(da):
+    # up to 0.4 the default multiplied numeric times by 1e-9 (meant for datetimes)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         _, T = da.irr.to_dense()
-    assert record[0].filename == __file__  # points to the caller, not to pyrregular
+    _, T_explicit = da.irr.to_dense(index_scale=1)
+    np.testing.assert_array_equal(T, T_explicit)
+    np.testing.assert_array_equal(T[0, 0], [1.0, 2.0, 3.0])
     _, T_old = da.irr.to_dense(index_scale=1e-9)
-    np.testing.assert_array_equal(T, T_old)
+    np.testing.assert_allclose(T_old[0, 0], [1e-9, 2e-9, 3e-9])
 
 
 def test_to_dense_explicit_index_scale_or_normalize_time_does_not_warn(da):
@@ -908,10 +911,8 @@ def test_read_csv_keep_missing_changes_nothing_without_missing_values(tmp_path):
 
 
 def test_to_dense_masks(da_missing):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", FutureWarning)
-        X, T, observed, expected = da_missing.irr.to_dense(return_mask=True)
-        X2, T2 = da_missing.irr.to_dense()
+    X, T, observed, expected = da_missing.irr.to_dense(return_mask=True)
+    X2, T2 = da_missing.irr.to_dense()
     # the default output is not changed by the new option
     assert_equal_nan(X, X2)
     assert_equal_nan(T, T2)
@@ -923,7 +924,7 @@ def test_to_dense_masks(da_missing):
     assert expected[1].tolist() == [[True, True, False], [False, True, False]]
     assert observed[1].tolist() == [[True, False, False], [False, False, False]]
     # an expected-but-missing step keeps its time; padding has none
-    assert_equal_nan(T[1, 0] * 1e9, [10.0, 20.0, nan])
+    assert_equal_nan(T[1, 0], [10.0, 20.0, nan])
 
 
 @pytest.mark.parametrize("ts_level", [True, False])
