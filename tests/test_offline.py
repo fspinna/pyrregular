@@ -1405,3 +1405,40 @@ def test_physionet2019_reader_yields_long_tables_and_skips_hidden_files(tmp_path
     # one row per observed value: HR, Temp and the two sepsis labels of each record
     assert len(table) == 8 and table["value"].notna().all()
     assert sorted(table["variable"].unique()) == ["HR", "SepsisLabel", "Temp"]
+
+
+def test_netcdf_stores_times_in_the_coarsest_exact_unit(tmp_path):
+    """Whole seconds are written as seconds (smaller files); nothing is rounded."""
+    import h5py
+
+    from pyrregular.ragged import _exact_time_unit, save_netcdf
+
+    def unit_of(times):
+        rows = [("a", "s", t, float(i)) for i, t in enumerate(times)]
+        frame = pd.DataFrame(
+            rows, columns=["ts_id", "signal_id", "time_id", "value_id"]
+        )
+        csv = tmp_path / "t.csv"
+        frame.to_csv(csv, index=False)
+        da = read_csv(csv)
+        path = tmp_path / "t.nc"
+        save_netcdf(da, path)
+        with h5py.File(path) as h:
+            unit = h["time"].attrs["units"]
+        back = load_from_file(path)
+        assert back["time_id"].dtype == np.dtype("datetime64[ns]")
+        assert np.array_equal(back["time_id"].values, da["time_id"].values)
+        return (unit.decode() if isinstance(unit, bytes) else unit).split()[0]
+
+    assert unit_of(["2020-01-01 00:00:00", "2020-01-01 00:00:07"]) == "seconds"
+    assert (
+        unit_of(["2020-01-01 00:00:00.250", "2020-01-01 00:00:07.000"])
+        == "milliseconds"
+    )
+    assert (
+        unit_of(["2020-01-01 00:00:00.000250", "2020-01-01 00:00:07.000000"])
+        == "microseconds"
+    )
+    stamps = np.array(["2020-01-01T00:00:00.000000001"], dtype="datetime64[ns]")
+    assert _exact_time_unit(stamps) == "nanoseconds"
+    assert _exact_time_unit(np.array([], dtype="datetime64[ns]")) == "seconds"
