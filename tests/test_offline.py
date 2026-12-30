@@ -755,6 +755,9 @@ def test_metadata_task_configs_are_valid():
         for name, config in configs.items():
             if "target" in config:  # an explicit list, even when empty
                 assert "exclude_from_features" in config, (file, name)
+            # avg_speed was computed from the series themselves: the tasks and the
+            # coordinate are not part of data-v2
+            assert config.get("target") != "avg_speed", (file, name)
 
 
 @pytest.mark.parametrize(

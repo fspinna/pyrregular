@@ -12,8 +12,3 @@ configs:
     target: class_default
     exclude_from_features:
       - class  # the class label as text
-  regression:
-    task: regression
-    split: split_default
-    target: avg_speed
-    exclude_from_features: []

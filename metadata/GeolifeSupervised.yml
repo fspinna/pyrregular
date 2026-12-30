@@ -24,8 +24,3 @@ configs:
     exclude_from_features:
       - class_default  # the simplified class is derived from it
       - label  # the simplified class is derived from it
-  regression:
-    task: regression
-    split: split_default
-    target: avg_speed
-    exclude_from_features: []
