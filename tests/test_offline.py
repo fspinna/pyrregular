@@ -338,8 +338,9 @@ def test_docs_to_long_static_roundtrip(tmp_path):
 def test_list_datasets_includes_first_registry_line():
     registry = DOCS.parent.parent / "pyrregular" / "registry" / "data-v1.txt"
     names = [line.split()[0] for line in registry.read_text().splitlines() if line]
-    assert list_datasets() == sorted(names)
-    assert "InsectWingbeat.h5" in list_datasets()
+    # names as load_dataset takes them: no file extension
+    assert list_datasets() == sorted(name.rsplit(".", 1)[0] for name in names)
+    assert "InsectWingbeat" in list_datasets()
 
 
 def test_list_paper_datasets():
@@ -347,10 +348,10 @@ def test_list_paper_datasets():
     assert len(paper) == 34
     assert set(paper) <= set(list_datasets())
     assert set(list_datasets()) - set(paper) == {
-        "Ais.h5",
-        "CombinedTrajectories.h5",
-        "Geolife.h5",
-        "TDrive.h5",
+        "Ais",
+        "CombinedTrajectories",
+        "Geolife",
+        "TDrive",
     }
 
 
@@ -1274,7 +1275,7 @@ def test_renamed_datasets_use_the_new_name_everywhere():
 
 def test_paper_datasets_resolve_in_data_v1():
     files = list_paper_datasets("data-v1")
-    assert {"Mimic3.h5", "Taxi.h5"} <= set(files)
+    assert {"Mimic3", "Taxi"} <= set(files)
     assert len(files) == 34
 
 

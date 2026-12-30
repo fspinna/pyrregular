@@ -42,10 +42,15 @@ def list_metadata_files():
 
 
 def list_registry_datasets(data_version=None):
-    """The dataset files of a data version (``None``: the default one)."""
+    """The dataset names of a data version (``None``: the default one), as
+    `load_dataset` takes them: without the file extension."""
     from pyrregular.data_versions import read_registry
 
-    return sorted(read_registry(data_version))
+    return sorted(_dataset_name(file) for file in read_registry(data_version))
+
+
+def _dataset_name(file):
+    return file.rsplit(".", 1)[0]
 
 
 # the 34 datasets used in the pyrregular paper
@@ -92,15 +97,17 @@ PAPER_DATASETS = [
 
 
 def list_paper_datasets(data_version=None):
-    """The files of the paper's datasets in a data version (``None``: the default).
+    """The names of the paper's datasets in a data version (``None``: the default).
 
     ``PAPER_DATASETS`` holds today's names; a renamed dataset resolves to the
-    name it has in the requested version (``Mimic3Demo`` is ``Mimic3.h5`` in
+    name it has in the requested version (``Mimic3Demo`` is ``Mimic3`` in
     data-v1).
     """
     from pyrregular.data_versions import dataset_file
 
-    return sorted(dataset_file(name, data_version) for name in PAPER_DATASETS)
+    return sorted(
+        _dataset_name(dataset_file(name, data_version)) for name in PAPER_DATASETS
+    )
 
 
 def infer_static_columns(df, id_column, dropna=False):

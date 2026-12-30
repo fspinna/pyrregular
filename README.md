@@ -50,7 +50,7 @@ If you want to see all the datasets available, you can use the `list_datasets` f
 ```python
 from pyrregular import list_datasets
 
-df = list_datasets()
+names = list_datasets()  # ["Abf", "Ais", ...]
 ```
 
 
