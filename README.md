@@ -137,7 +137,7 @@ There are several pipelines available in `pyrregular.models`:
   module of the same name (e.g. `from pyrregular.models.mtand import mtand_pipeline`). They share the
   same training defaults (batch size 32, up to 1000 epochs, early stopping with patience 50, Adam with
   learning rate 0.001) and are not tuned per dataset. `grud_time` is the same model as `grud`, but
-  measures the time since each observation in seconds instead of steps.
+  measures the time since each observation on the real timestamps instead of in steps.
 - `summary_stats` (`from pyrregular.models.summary_stats import summary_stats_rf_pipeline`) is a
   simple baseline: if a method does not beat it on a dataset, that dataset does not test the shape
   of the series.
