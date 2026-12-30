@@ -40,22 +40,13 @@ class AisVessels(ReaderInterface):
 
 
 def _dataset_ais(filenames: list):
-    # Read the CSV file into a Pandas DataFrame
+    """Long tables of the AIS messages, one parquet file at a time."""
     for filename in filenames:
         df = pd.read_parquet(filename)
-        df["date_time_utc"] = pd.to_datetime(
-            df["date_time_utc"], format="%Y-%m-%d %H:%M:%S"
-        ).apply(
-            lambda x: int(x.timestamp())
-        )  # FIXME
-        for i in range(len(df)):
-            row = (
-                df.iloc[i : i + 1]
-                .melt(id_vars=["mmsi", "date_time_utc", "imo_nr", "length"])
-                .to_dict(orient="records")
-            )
-            for new_row in row:
-                yield new_row
+        times = pd.to_datetime(df["date_time_utc"], format="%Y-%m-%d %H:%M:%S")
+        # whole seconds since the epoch (the times are UTC)
+        df["date_time_utc"] = (times - pd.Timestamp(0)) // pd.Timedelta(seconds=1)
+        yield df.melt(id_vars=["mmsi", "date_time_utc", "imo_nr", "length"])
 
 
 def read_ais(verbose=False):

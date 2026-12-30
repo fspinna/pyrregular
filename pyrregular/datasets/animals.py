@@ -50,6 +50,9 @@ def read_animals(verbose=False):
             "time_id": [],
         },
         verbose=verbose,
+        # `t` is a relative time: every trajectory starts at 0, and the file has no
+        # dates (the unit is not documented). data-v1 showed it as dates of 1970.
+        time_index_as_datetime=False,
     )
 
 

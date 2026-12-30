@@ -745,7 +745,7 @@ def test_metadata_task_configs_are_valid():
     from pyrregular.task_configs import validate_configs
 
     files = list_metadata_files()
-    assert len(files) >= 38
+    assert len(files) >= 36
     for file in files:
         configs = load_yaml(file)["configs"]
         try:
@@ -1405,3 +1405,65 @@ def test_physionet2019_reader_yields_long_tables_and_skips_hidden_files(tmp_path
     # one row per observed value: HR, Temp and the two sepsis labels of each record
     assert len(table) == 8 and table["value"].notna().all()
     assert sorted(table["variable"].unique()) == ["HR", "SepsisLabel", "Temp"]
+
+
+def test_removed_datasets_say_where_they_still_are(monkeypatch):
+    from pyrregular import data_versions
+    from pyrregular.data_utils import (
+        PAPER_DATASETS,
+        list_metadata_files,
+        metadata_folder,
+    )
+
+    registries = {
+        "data-v1": {"Geolife.h5": "x", "Garment.h5": "x"},
+        "data-v2": {"Garment.nc": "x"},
+    }
+    monkeypatch.setitem(data_versions.DATA_VERSIONS, "data-v2", "c" * 40)
+    monkeypatch.setattr(
+        data_versions,
+        "read_registry",
+        lambda version=None: registries[data_versions.resolve_data_version(version)],
+    )
+    assert data_versions.dataset_file("Geolife", "data-v1") == "Geolife.h5"
+    with pytest.raises(ValueError, match='removed in data-v2.*data_version="data-v1"'):
+        data_versions.dataset_file("Geolife", "data-v2")
+    with pytest.raises(ValueError, match="No dataset named 'Nope'"):
+        data_versions.dataset_file("Nope", "data-v2")
+    # a removed dataset has no builder, no task config, and is not a paper dataset
+    configs = {file.stem for file in list_metadata_files()}
+    builders = (metadata_folder().parent / "pyrregular" / "datasets").glob("*.py")
+    code = "".join(file.read_text() for file in builders)
+    for names in data_versions.REMOVED.values():
+        for name in names:
+            assert name not in configs and name not in PAPER_DATASETS
+            assert f"class {name}(ReaderInterface)" not in code
+
+
+def test_t_drive_times_do_not_depend_on_the_machine_timezone(tmp_path, monkeypatch):
+    """The times are the ones written in the files, whatever the local timezone."""
+    import time
+
+    from pyrregular.datasets.t_drive import _read_t_drive
+
+    if not hasattr(time, "tzset"):
+        pytest.skip("needs time.tzset (Unix)")
+    (tmp_path / "1.txt").write_text(
+        "1,2008-02-02 15:36:08,116.51172,39.92123\n"
+        "1,2008-02-02 15:46:08,116.51135,39.93883\n"
+    )
+    (tmp_path / "2.txt").write_text("")  # some taxis have no points
+    monkeypatch.setenv("TZ", "Asia/Shanghai")
+    time.tzset()
+    try:
+        table = pd.concat(_read_t_drive([tmp_path / "*.txt"]), ignore_index=True)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+    seconds = sorted(table["timestamp"].unique())
+    assert pd.to_datetime(seconds, unit="s").astype(str).tolist() == [
+        "2008-02-02 15:36:08",
+        "2008-02-02 15:46:08",
+    ]
+    assert sorted(table["variable"].unique()) == ["latitude", "longitude"]
+    assert len(table) == 4

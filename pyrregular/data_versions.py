@@ -29,6 +29,21 @@ RENAMED = {
     },
 }
 
+# Datasets removed in a data version: {version: {name: reason}}. They stay
+# available in the versions before it.
+REMOVED = {
+    "data-v2": {
+        "CombinedTrajectories": (
+            "it is a copy of the GeoLife trajectories with altered dates "
+            "(see GeolifeSupervised)"
+        ),
+        "Geolife": (
+            "in data-v1 almost every series is a single point "
+            "(see GeolifeSupervised)"
+        ),
+    },
+}
+
 _PACKAGE_DIR = pathlib.Path(__file__).parent
 
 
@@ -85,6 +100,13 @@ def dataset_file(name, data_version=None):
             stem = {new: old for old, new in names.items()}.get(stem, stem)
     files = [file for file in registry if file.rsplit(".", 1)[0] == stem]
     if not files:
+        for removed_in, names in REMOVED.items():
+            if stem in names and _number(removed_in) <= _number(data_version):
+                last = f"data-v{_number(removed_in) - 1}"
+                raise ValueError(
+                    f"{stem} was removed in {removed_in}: {names[stem]}. It is "
+                    f'still available with data_version="{last}".'
+                )
         raise ValueError(f"No dataset named {stem!r} in {data_version}.")
     return files[0]
 
