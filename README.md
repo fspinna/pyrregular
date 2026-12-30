@@ -60,7 +60,7 @@ To load a dataset, you can use the `load_dataset` function. For example, to load
 ```python
 from pyrregular import load_dataset
 
-da = load_dataset("Garment.h5").data
+da = load_dataset("Garment").data
 ```
 
 The dataset is saved in the default os cache directory, which can be found with:
@@ -73,9 +73,16 @@ print(pooch.os_cache("pyrregular"))
 
 The repository is hosted at: https://huggingface.co/datasets/splandi/pyrregular/
 
-The datasets are versioned: each pyrregular release downloads a fixed version of the files,
-tagged on Hugging Face (currently [`data-v1`](https://huggingface.co/datasets/splandi/pyrregular/tree/data-v1)).
-To use the data of an older release, install that release (e.g. `pip install "pyrregular==0.3.1"`).
+The datasets are versioned: a data version is a tag on Hugging Face (currently
+[`data-v1`](https://huggingface.co/datasets/splandi/pyrregular/tree/data-v1)). `load_dataset` loads the latest
+version known to the installed release; pass `data_version` to choose one:
+
+```python
+da = load_dataset("Garment", data_version="data-v1").data
+```
+
+The results of the pyrregular paper were obtained on `data-v1`, on the 34 datasets listed by
+`list_paper_datasets()`.
 
 ## Downstream tasks
 ### Classification
@@ -84,7 +91,7 @@ To use the dataset for classification, you can just "densify" it:
 ```python
 from pyrregular import load_dataset
 
-da = load_dataset("Garment.h5").data
+da = load_dataset("Garment").data
 X, _ = da.irr.to_dense()
 y, split = da.irr.get_task_target_and_split()
 
@@ -138,7 +145,7 @@ from sklearn.pipeline import make_pipeline
 from aeon.transformations.collection.dictionary_based import BORF
 from sklearn.linear_model import LassoCV
 
-da = load_dataset("Garment.h5").data
+da = load_dataset("Garment").data
 X, _ = da.irr.to_dense()
 y, split = da.irr.get_task_target_and_split("regression")
 
@@ -163,7 +170,7 @@ model.score(X_test, y_test)
 | AllGestureWiimoteX                           | Guna et al., 2014                                                   |
 | AllGestureWiimoteY                           | Guna et al., 2014                                                   |
 | AllGestureWiimoteZ                           | Guna et al., 2014                                                   |
-| Animals                                      | Ferrero et al., 2018                                                |
+| Animal Trajectories (Starkey Project)        | Ferrero et al., 2018                                                |
 | AsphaltObstaclesCoordinates                  | Souza, 2018                                                         |
 | AsphaltPavementTypeCoordinates               | Souza, 2018                                                         |
 | AsphaltRegularityCoordinates                 | Souza, 2018                                                         |
@@ -188,11 +195,11 @@ model.score(X_test, y_test)
 | PhysioNet 2019                               | Reyna et al., 2020                                                  |
 | PickupGestureWiimoteZ                        | Guna et al., 2014                                                   |
 | PLAID                                        | Gao et al., 2014                                                    |
+| Porto Taxi Service Trajectories              | Moreira-Matias et al., 2013                                         |
 | Productivity Prediction of Garment Employees | Imran et al., 2021                                                  |
 | ShakeGestureWiimoteZ                         | Guna et al., 2014                                                   |
 | SpokenArabicDigits                           | Hammami & Bedda, 2010                                               |
-| Taxi                                         | Moreira-Matias et al., 2013                                         |
-| Vehicles                                     | Chorochronos Archive, 2019                                          |
+| Vehicle Trajectories (Chorochronos Archive)  | Chorochronos Archive, 2019                                          |
 
 
 
