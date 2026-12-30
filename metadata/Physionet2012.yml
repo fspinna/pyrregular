@@ -14,7 +14,7 @@ configs:
     split: split_default
     target: In-hospital_death
     exclude_from_features:
-      - Survival  # days until death
+      - Survival  # days from ICU admission to death; -1: no death recorded
       - Length_of_stay  # outcome, known only after the stay
       - SOFA  # severity score, recorded with the outcomes
       - set  # the challenge set (a, b, c): it defines the split
@@ -24,6 +24,6 @@ configs:
     target: Length_of_stay
     exclude_from_features:
       - In-hospital_death  # outcome, known only after the stay
-      - Survival  # days until death: outcome
+      - Survival  # days from ICU admission to death; -1: no death recorded
       - SOFA  # severity score, recorded with the outcomes
       - set  # the challenge set (a, b, c): it defines the split

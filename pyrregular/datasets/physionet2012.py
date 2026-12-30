@@ -80,7 +80,8 @@ def _read_set(folder, set_name):
 def _dataset_physionet2012(filenames: dict):
     for set_name in SETS:
         outcomes = pd.read_csv(filenames[f"Outcomes-{set_name}"])
-        # -1 means unknown. Survival is left as it is: there -1 is a value of its own.
+        # -1 means unknown. Survival (days from ICU admission to death) is left as
+        # it is: there -1 means that no death was recorded.
         unknown = ["SAPS-I", "SOFA", "Length_of_stay"]
         outcomes[unknown] = outcomes[unknown].replace(-1, np.nan)
         values = _read_set(filenames[f"set-{set_name}"], set_name)
