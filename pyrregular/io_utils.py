@@ -467,6 +467,28 @@ class _Dimension:
         )
 
 
+def _epoch_seconds_to_datetime(seconds):
+    """Epoch seconds (UTC) as a nanosecond DatetimeIndex, without float noise.
+
+    A float holds about 16 significant digits, so today's epoch seconds
+    (1e9) are exact to the microsecond, not to the nanosecond: converting
+    them directly turns 1243433005.127 into ...05.127000093. The fraction is
+    rounded to the decimals a float can hold at that magnitude (at most 9).
+    """
+    seconds = np.asarray(seconds)
+    if seconds.dtype.kind in "iub":
+        return pd.to_datetime(seconds.astype(np.int64), unit="s").as_unit("ns")
+    seconds = seconds.astype(float)
+    if not len(seconds):
+        return pd.to_datetime(seconds, unit="s").as_unit("ns")
+    largest = max(float(np.max(np.abs(seconds))), 1.0)
+    digits = int(np.clip(np.floor(-np.log10(np.spacing(largest))), 0, 9))
+    whole = np.floor(seconds)
+    fraction = np.round((seconds - whole) * 10**digits).astype(np.int64)
+    nanoseconds = whole.astype(np.int64) * 10**9 + fraction * 10 ** (9 - digits)
+    return pd.to_datetime(nanoseconds, unit="ns").as_unit("ns")
+
+
 def _py(v):
     return v.item() if isinstance(v, np.generic) else v
 
@@ -579,7 +601,7 @@ def read_csv(
         date = times.parsed
     elif time_index_as_datetime:
         # epoch seconds as UTC, so the result does not depend on the machine's timezone
-        date = pd.to_datetime(time_ids.to_numpy(dtype=float), unit="s")
+        date = _epoch_seconds_to_datetime(time_ids.to_numpy())
     else:
         date = time_ids.tolist()
 

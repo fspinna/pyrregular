@@ -49,35 +49,25 @@ class Physionet2019(ReaderInterface):
         return data
 
 
+STATIC_COLUMNS = ["Age", "Gender", "Unit1", "Unit2", "HospAdmTime"]
+_FILES_PER_FRAME = 2000
+
+
 def _dataset_physionet2019(filenames: dict):
-    static_columns = ["Age", "Gender", "Unit1", "Unit2", "HospAdmTime"]
-
-    set_a_files = sorted([file for file in filenames["set-a"].glob("*.psv")])
-    set_b_files = sorted([file for file in filenames["set-b"].glob("*.psv")])
-
-    dfs_a = pd.DataFrame()
-    for i, file in enumerate(set_a_files):
-        df = pd.read_csv(file, sep="|")
-        df["tid"] = file.stem
-        df["set"] = "a"
-        dfs_a = pd.concat([dfs_a, df])
-        # break
-
-    dfs_b = pd.DataFrame()
-    for i, file in enumerate(set_b_files):
-        df = pd.read_csv(file, sep="|")
-        df["tid"] = file.stem
-        df["set"] = "b"
-        dfs_b = pd.concat([dfs_b, df])
-        # break
-
-    dfs = pd.concat([dfs_a, dfs_b])
-    dfs_melted = dfs.melt(id_vars=static_columns + ["tid", "ICULOS"] + ["set"])
-
-    dfs_melted = dfs_melted[dfs_melted["value"].notna()].reset_index(drop=True)
-    dfs_melted.replace(np.nan, pd.NA, inplace=True)
-    for i in range(len(dfs_melted)):
-        yield dfs_melted.iloc[i : i + 1].to_dict(orient="records")[0]
+    """Long tables of the two training sets, a few thousand records at a time."""
+    for set_name, folder in (("a", filenames["set-a"]), ("b", filenames["set-b"])):
+        # hidden files (the "._name" entries of archives made on macOS) are not records
+        files = sorted(f for f in folder.glob("*.psv") if not f.name.startswith("."))
+        for start in range(0, len(files), _FILES_PER_FRAME):
+            tables = []
+            for file in files[start : start + _FILES_PER_FRAME]:
+                table = pd.read_csv(file, sep="|")
+                table["tid"] = file.stem
+                tables.append(table)
+            table = pd.concat(tables, ignore_index=True)
+            table["set"] = set_name
+            melted = table.melt(id_vars=STATIC_COLUMNS + ["tid", "ICULOS", "set"])
+            yield melted[melted["value"].notna()].reset_index(drop=True)
 
 
 def read_physionet2019(verbose=False):

@@ -1354,3 +1354,54 @@ def test_builders_write_final_files_as_ragged_netcdf(tmp_path, monkeypatch, da):
     np.testing.assert_array_equal(final.data.todense(), da.data.todense())
     # the registry of the new version lists the netCDF files only
     assert list(new_registry_from_data_folder(tmp_path)) == ["Toy.nc"]
+
+
+# --- epoch seconds without float noise; Physionet2019 reader -------------------
+
+
+def test_read_csv_float_epoch_seconds_have_no_float_noise(tmp_path):
+    """1243433005.127 is 25.127 s, not 25.127000093 s; integers stay exact."""
+    from pyrregular.io_utils import _epoch_seconds_to_datetime
+
+    rows = [("a", "s", 1243433005.127, 1.0), ("a", "s", 1243433006.0, 2.0)]
+    path = tmp_path / "epoch.csv"
+    pd.DataFrame(rows, columns=["ts_id", "signal_id", "time_id", "value_id"]).to_csv(
+        path, index=False
+    )
+    da = read_csv(path)
+    expected = np.array(
+        ["2009-05-27T14:03:25.127", "2009-05-27T14:03:26"], dtype="datetime64[ns]"
+    )
+    assert np.array_equal(da["time_id"].values, expected)
+    # small numbers keep the nanoseconds, so distinct times stay distinct
+    small = _epoch_seconds_to_datetime(np.array([1e-9, 2e-9, 12.123456789]))
+    assert small.asi8.tolist() == [1, 2, 12_123_456_789]
+    assert _epoch_seconds_to_datetime(np.array([-1.5])).asi8.tolist() == [
+        -1_500_000_000
+    ]
+    assert _epoch_seconds_to_datetime(np.array([0, 4])).asi8.tolist() == [0, 4 * 10**9]
+
+
+def test_physionet2019_reader_yields_long_tables_and_skips_hidden_files(tmp_path):
+    from pyrregular.datasets.physionet2019 import STATIC_COLUMNS, _dataset_physionet2019
+
+    header = "HR|Temp|" + "|".join(STATIC_COLUMNS) + "|ICULOS|SepsisLabel"
+    folders = {}
+    for set_name, record in (("set-a", "p000001"), ("set-b", "p100001")):
+        folder = tmp_path / set_name
+        folder.mkdir()
+        (folder / f"{record}.psv").write_text(
+            header + "\n80|NaN|60|1|NaN|NaN|-0.5|1|0\nNaN|37.5|60|1|NaN|NaN|-0.5|2|1\n"
+        )
+        (folder / f"._{record}.psv").write_bytes(b"\x00\x05\x16\x07")
+        folders[set_name] = folder
+    frames = list(_dataset_physionet2019(folders))
+    table = pd.concat(frames, ignore_index=True)
+    assert sorted(table["tid"].unique()) == ["p000001", "p100001"]
+    assert table.groupby("tid")["set"].first().to_dict() == {
+        "p000001": "a",
+        "p100001": "b",
+    }
+    # one row per observed value: HR, Temp and the two sepsis labels of each record
+    assert len(table) == 8 and table["value"].notna().all()
+    assert sorted(table["variable"].unique()) == ["HR", "SepsisLabel", "Temp"]
