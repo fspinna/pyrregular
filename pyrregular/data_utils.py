@@ -40,14 +40,11 @@ def list_metadata_files():
     return sorted(list(metadata_folder().glob("*.yml")))
 
 
-def list_registry_datasets():
-    return sorted(
-        list(
-            pd.read_csv(
-                get_project_root() / "registry.txt", sep=" ", header=None, index_col=0
-            ).index
-        )
-    )
+def list_registry_datasets(data_version=None):
+    """The dataset files of a data version (``None``: the default one)."""
+    from pyrregular.data_versions import read_registry
+
+    return sorted(read_registry(data_version))
 
 
 # the 34 datasets used in the pyrregular paper

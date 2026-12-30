@@ -22,6 +22,7 @@ the marker.
 """
 
 import json
+import re
 import warnings
 from pathlib import Path
 
@@ -335,7 +336,7 @@ def test_docs_to_long_static_roundtrip(tmp_path):
 
 
 def test_list_datasets_includes_first_registry_line():
-    registry = DOCS.parent.parent / "pyrregular" / "registry.txt"
+    registry = DOCS.parent.parent / "pyrregular" / "registry" / "data-v1.txt"
     names = [line.split()[0] for line in registry.read_text().splitlines() if line]
     assert list_datasets() == sorted(names)
     assert "InsectWingbeat.h5" in list_datasets()
@@ -1087,3 +1088,161 @@ def test_netcdf_from_a_newer_format_is_refused(da, tmp_path):
         f.attrs["pyrregular_format"] = "ragged-9"
     with pytest.raises(ValueError, match="newer pyrregular"):
         load_from_file(tmp_path / "d.nc")
+
+
+# --- data versions and provenance ------------------------------------------------
+
+
+def test_dataset_name_ignores_the_extension():
+    from pyrregular.data_versions import dataset_file
+
+    for name in ("Garment", "Garment.h5", "Garment.nc"):
+        assert dataset_file(name, "data-v1") == "Garment.h5"
+    assert dataset_file("Garment") == dataset_file("Garment", None)
+    with pytest.raises(ValueError, match="No dataset named 'Garmen' in data-v1"):
+        dataset_file("Garmen", "data-v1")  # no prefix matching
+
+
+def test_unknown_data_version_lists_the_known_ones():
+    from pyrregular import repository
+
+    with pytest.raises(ValueError, match="data-v0.*knows: data-v1"):
+        repository.get_repository("data-v0")
+    with pytest.raises(ValueError, match="knows: data-v1"):
+        list_datasets(data_version="data-v0")
+
+
+def test_each_data_version_is_pinned_and_has_its_own_cache():
+    import pooch
+
+    from pyrregular import repository
+    from pyrregular.data_versions import DATA_VERSIONS, DEFAULT_DATA_VERSION
+
+    assert DEFAULT_DATA_VERSION == list(DATA_VERSIONS)[-1]
+    assert repository.get_repository() is repository.get_repository(
+        DEFAULT_DATA_VERSION
+    )
+    folders = set()
+    for data_version, commit in DATA_VERSIONS.items():
+        repo = repository.get_repository(data_version)
+        assert len(commit) == 40
+        assert f"/resolve/{commit}/" in repo.base_url
+        assert len(repo.registry) > 0
+        folders.add(str(repo.path))
+    assert len(folders) == len(DATA_VERSIONS)
+    # data-v1 keeps the original cache folder (no re-download for existing users)
+    assert str(repository.get_repository("data-v1").path) == str(
+        pooch.os_cache("pyrregular")
+    )
+
+
+def test_load_dataset_passes_the_data_version(monkeypatch):
+    from pyrregular import repository
+
+    seen = {}
+
+    def fake_fetch(name, downloader):
+        seen["name"] = name
+        return "fake/path.h5"
+
+    monkeypatch.setattr(repository.get_repository("data-v1"), "fetch", fake_fetch)
+    path = repository.load_dataset_from_file("Garment.nc", data_version="data-v1")
+    assert path == "fake/path.h5" and seen["name"] == "Garment.h5"
+
+
+def test_next_data_version_follows_the_latest_published():
+    from pyrregular import data_versions
+
+    latest = max(int(v.rsplit("-v", 1)[1]) for v in data_versions.DATA_VERSIONS)
+    assert data_versions.next_data_version() == f"data-v{latest + 1}"
+
+
+def test_build_provenance_fields(monkeypatch):
+    from pyrregular import data_versions
+
+    monkeypatch.setattr(
+        data_versions, "_git", lambda *args: "a" * 40 if args[0] == "rev-parse" else ""
+    )
+    attrs = data_versions.build_provenance()
+    assert set(attrs) == {
+        "data_version",
+        "pyrregular_version",
+        "pyrregular_commit",
+        "built_at",
+    }
+    assert attrs["pyrregular_commit"] == "a" * 40
+    assert attrs["data_version"] == data_versions.next_data_version()
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", attrs["built_at"])
+    assert all(isinstance(value, str) for value in attrs.values())
+
+
+def test_build_refuses_uncommitted_builder_code(monkeypatch):
+    from pyrregular import data_versions
+
+    def dirty(*args):
+        return (
+            "b" * 40 if args[0] == "rev-parse" else " M pyrregular/datasets/garment.py"
+        )
+
+    monkeypatch.setattr(data_versions, "_git", dirty)
+    with pytest.raises(RuntimeError, match="(?s)Uncommitted changes.*garment.py"):
+        data_versions.build_provenance()
+    attrs = data_versions.build_provenance(allow_dirty=True)
+    assert attrs["pyrregular_commit"] == "b" * 40 + "-dirty"
+
+
+def test_build_outside_a_git_checkout(monkeypatch):
+    import subprocess
+
+    from pyrregular import data_versions
+
+    def no_git(*args):
+        raise subprocess.CalledProcessError(128, "git")
+
+    monkeypatch.setattr(data_versions, "_git", no_git)
+    with pytest.raises(RuntimeError, match="git checkout"):
+        data_versions.builder_commit()
+    assert data_versions.builder_commit(allow_dirty=True) == "unknown"
+
+
+def test_renamed_datasets_load_under_both_names(monkeypatch):
+    from pyrregular import data_versions
+
+    registries = {
+        "data-v1": {"Mimic3.h5": "x", "Garment.h5": "x"},
+        "data-v2": {"Mimic3Demo.nc": "x", "Garment.nc": "x"},
+    }
+    monkeypatch.setitem(data_versions.DATA_VERSIONS, "data-v2", "c" * 40)
+    monkeypatch.setattr(
+        data_versions,
+        "read_registry",
+        lambda version=None: registries[data_versions.resolve_data_version(version)],
+    )
+    monkeypatch.setattr(data_versions, "RENAMED", {"data-v2": {"Mimic3": "Mimic3Demo"}})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # none of these warns
+        assert data_versions.dataset_file("Mimic3", "data-v1") == "Mimic3.h5"
+        assert data_versions.dataset_file("Mimic3Demo", "data-v1") == "Mimic3.h5"
+        assert data_versions.dataset_file("Mimic3Demo", "data-v2") == "Mimic3Demo.nc"
+        assert data_versions.dataset_file("Garment.h5", "data-v2") == "Garment.nc"
+    with pytest.warns(
+        FutureWarning, match="Mimic3 is called Mimic3Demo since data-v2"
+    ) as w:
+        assert data_versions.dataset_file("Mimic3.h5", "data-v2") == "Mimic3Demo.nc"
+    assert w[0].filename == __file__  # points at the caller
+
+
+def test_renames_are_declared_for_future_versions_only():
+    from pyrregular import data_versions
+
+    # a published version is frozen: its names cannot change afterwards
+    registry_names = {
+        version: {
+            file.rsplit(".", 1)[0] for file in data_versions.read_registry(version)
+        }
+        for version in data_versions.DATA_VERSIONS
+    }
+    for renamed_in, names in data_versions.RENAMED.items():
+        if renamed_in in registry_names:
+            assert not set(names) & registry_names[renamed_in]
+            assert set(names.values()) <= registry_names[renamed_in]

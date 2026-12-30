@@ -1,6 +1,7 @@
 import pytest
 
 from pyrregular import load_dataset
+from pyrregular.data_versions import DATA_VERSIONS
 from tests.constants import TEST_CASES_FAST as TEST_CASES
 
 pytestmark = pytest.mark.network
@@ -24,16 +25,17 @@ def test_dataset_dense_conversion(loaded_dataset):
         pytest.fail(f"Failed to convert dataset {dataset} to dense: {e}")
 
 
-def test_registry_matches_files_at_data_revision():
-    # registry.txt and DATA_REVISION must change together: the hashes in the
-    # registry must be those of the files at the pinned Hugging Face commit
+@pytest.mark.parametrize("data_version", list(DATA_VERSIONS))
+def test_registry_matches_files_at_data_revision(data_version):
+    # a registry and the commit of its data version must change together: the
+    # hashes must be those of the files at the pinned Hugging Face commit
     import requests
 
-    from pyrregular import repository
+    from pyrregular.data_versions import read_registry
 
     url = (
         "https://huggingface.co/api/datasets/splandi/pyrregular/tree/"
-        f"{repository.DATA_REVISION}/data_final"
+        f"{DATA_VERSIONS[data_version]}/data_final"
     )
     tree = requests.get(url, timeout=60).json()
     remote = {
@@ -41,4 +43,4 @@ def test_registry_matches_files_at_data_revision():
         for entry in tree
         if entry["type"] == "file" and "lfs" in entry
     }
-    assert remote == dict(repository.REPOSITORY.registry)
+    assert remote == read_registry(data_version)

@@ -9,12 +9,8 @@ from pyrregular.data_utils import (
     data_intermediate_folder,
     metadata_folder,
 )
-from pyrregular.io_utils import (
-    get_current_aoe_time,
-    load_from_file,
-    load_yaml,
-    save_to_file,
-)
+from pyrregular.data_versions import build_provenance
+from pyrregular.io_utils import load_from_file, load_yaml, save_to_file
 
 
 class ReaderInterface(ABC):
@@ -40,9 +36,9 @@ class ReaderInterface(ABC):
         pass
 
     @classmethod
-    def save_final_version(cls, verbose=True):
+    def save_final_version(cls, verbose=True, allow_dirty=False):
         data = cls.load_intermediate_version()
-        data = cls.fix_intermediate_version(data, verbose)
+        data = cls.fix_intermediate_version(data, verbose, allow_dirty=allow_dirty)
         save_to_file(
             data_array=data,
             filename=data_final_folder()
@@ -63,12 +59,14 @@ class ReaderInterface(ABC):
         return data
 
     @classmethod
-    def fix_intermediate_version(cls, data: DataArray, verbose=True) -> DataArray:
+    def fix_intermediate_version(
+        cls, data: DataArray, verbose=True, allow_dirty=False
+    ) -> DataArray:
         data = cls._fix_intermediate_version(data, verbose)
         metadata = cls._get_metadata()
         data.attrs = dict()  # shouldn't be necessary, but just to be sure
-        data.attrs["_is_fixed"] = True
-        data.attrs["_fixed_at"] = get_current_aoe_time()
+        # which code built the file, and when (refuses uncommitted builder code)
+        data.attrs.update(build_provenance(allow_dirty=allow_dirty))
         data.attrs.update(metadata)
         return data
 

@@ -5,7 +5,8 @@ from sklearn.preprocessing import LabelEncoder
 from tqdm import tqdm
 
 from pyrregular.data_utils import data_final_folder, data_original_folder
-from pyrregular.io_utils import get_current_aoe_time, save_to_file
+from pyrregular.data_versions import build_provenance
+from pyrregular.io_utils import save_to_file
 
 univariate_variable_length = [
     "AllGestureWiimoteX",
@@ -46,7 +47,7 @@ UEA_UCR_DATASETS = (
 )
 
 
-def save_fixed_dataset(dataset_name):
+def save_fixed_dataset(dataset_name, allow_dirty=False):
     X_coo = sparse.load_npz(
         data_original_folder() / dataset_name / f"{dataset_name}.npz"
     )
@@ -68,8 +69,7 @@ def save_fixed_dataset(dataset_name):
                 target="class_default",
             )
         ),
-        _is_fixed=True,
-        _fixed_at=get_current_aoe_time(),
+        **build_provenance(allow_dirty=allow_dirty),
     )
     df = xr.DataArray(
         X_coo,
