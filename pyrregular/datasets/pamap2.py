@@ -147,7 +147,11 @@ _SIGNALS_PER_FRAME = 13
 
 def read_pamap(verbose=True, filenames=None):
     if filenames is None:
-        filenames = glob.glob(str(data_original_folder()) + "/PAMAP2/*/*.dat")
+        # sorted, so the numbering of the series does not depend on the machine
+        # (data-v1 used the order of the file system)
+        filenames = sorted(
+            glob.glob(str(data_original_folder()) + "/pamap2/PAMAP2_Dataset/*/*.dat")
+        )
     return read_csv(
         filenames=filenames,
         ts_id="ts_id",

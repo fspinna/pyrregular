@@ -219,6 +219,7 @@ def _dataset_mimic3(filenames: dict):
                 file
                 for file in folder.iterdir()
                 if file.is_file()
+                and not file.name.startswith(".")
                 and "episode" in file.name.lower()
                 and "timeseries" not in file.name.lower()
                 and file.suffix == ".csv"
@@ -244,6 +245,7 @@ def _dataset_mimic3(filenames: dict):
                 file
                 for file in folder.iterdir()
                 if file.is_file()
+                and not file.name.startswith(".")
                 and "episode" in file.name.lower()
                 and "timeseries" not in file.name.lower()
                 and file.suffix == ".csv"
@@ -321,6 +323,7 @@ def read_mimic3(verbose=False):
                         for file in (
                             data_original_folder() / FOLDER_NAME / "train"
                         ).glob("*.csv")
+                        if not file.name.startswith(".")
                     ]
                 )[:-1]
                 + sorted(
@@ -329,6 +332,7 @@ def read_mimic3(verbose=False):
                         for file in (
                             data_original_folder() / FOLDER_NAME / "test"
                         ).glob("*.csv")
+                        if not file.name.startswith(".")
                     ]
                 )[:-1]
             ),

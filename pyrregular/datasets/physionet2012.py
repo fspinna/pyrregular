@@ -35,7 +35,9 @@ OUTCOMES = ["SAPS-I", "SOFA", "Length_of_stay", "Survival", "In-hospital_death"]
 def _read_set(folder, set_name):
     """The records of one challenge set, in long format (one row per measurement)."""
     records = []
-    for i, file in enumerate(sorted(folder.glob("*.txt"))):
+    # hidden files (the "._name" entries of archives made on macOS) are not records
+    files = sorted(f for f in folder.glob("*.txt") if not f.name.startswith("."))
+    for i, file in enumerate(files):
         df = pd.read_csv(file)
         df["record"] = i
         records.append(df)
