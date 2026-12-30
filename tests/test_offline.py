@@ -1293,3 +1293,47 @@ def test_read_csv_static_column_can_be_the_id_column(tmp_path):
     np.testing.assert_array_equal(
         da.data.todense()[:, 0, :], [[1.0, 2.0], [3.0, np.nan]]
     )
+
+
+def test_derived_datasets_name_their_source():
+    # a variant of a dataset is a separate dataset that says where it comes from
+    from pyrregular.data_utils import PAPER_DATASETS, list_metadata_files
+    from pyrregular.io_utils import load_yaml
+
+    files = {file.stem: load_yaml(file) for file in list_metadata_files()}
+    derived = {name: meta for name, meta in files.items() if "derived_from" in meta}
+    assert "Pamap2Protocol" in derived
+    for name, meta in derived.items():
+        assert meta["derived_from"] in files and meta["derived_from"] != name
+        assert name.startswith(meta["derived_from"])
+        assert meta["differences"]
+        assert name not in PAPER_DATASETS
+
+
+def test_pamap2_protocol_splits_by_subject(tmp_path):
+    from pyrregular.datasets.pamap2_protocol import TEST_SUBJECTS, Pamap2Protocol
+
+    rows = [
+        (i, "s", 1.0, float(i), activity, subject)
+        for i, (activity, subject) in enumerate(
+            [(1, "P101"), (24, "P101"), (1, "P102"), (24, "P104"), (4, "P109")]
+        )
+    ]
+    path = tmp_path / "p.csv"
+    names = ["ts_id", "signal_id", "time_id", "value_id", "activity_id", "subject_id"]
+    pd.DataFrame(rows, columns=names).to_csv(path, index=False)
+    da = read_csv(
+        path,
+        dims={"ts_id": ["activity_id", "subject_id"], "signal_id": [], "time_id": []},
+    )
+    out = Pamap2Protocol._fix_intermediate_version(da, False)
+    assert TEST_SUBJECTS == {"102", "104"}
+    assert out["split_default"].values.tolist() == [
+        "train",
+        "train",
+        "test",
+        "test",
+        "train",
+    ]
+    # classes are numbered 0..n-1 in the order of the original activity ids
+    assert out["class_default"].values.tolist() == [0, 2, 0, 2, 1]

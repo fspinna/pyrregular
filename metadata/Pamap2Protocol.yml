@@ -1,0 +1,20 @@
+title: "PAMAP2 Physical Activity Monitoring (Protocol activities, split by subject)"
+author:
+ - NA
+source: https://archive.ics.uci.edu/dataset/231/pamap2+physical+activity+monitoring
+license: CC-BY-4.0
+license_source: https://archive.ics.uci.edu/dataset/231/pamap2+physical+activity+monitoring
+citation: https://doi.org/10.24432/C5NW2H
+derived_from: Pamap2
+differences:
+ - only the Protocol files (12 activities); Pamap2 also has the Optional files (16 activities)
+ - split by subject (test subjects 102 and 104, never seen in training); Pamap2 splits the series at random
+configs:
+  default:
+    task: classification
+    split: split_default
+    target: class_default
+    exclude_from_features:
+      - activity_id  # the class, original coding
+      - activity_name  # the class label as text
+      - subject_id  # the subject: it is the split
