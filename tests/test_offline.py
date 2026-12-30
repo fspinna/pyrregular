@@ -1272,3 +1272,24 @@ def test_paper_datasets_resolve_in_data_v1():
     files = list_paper_datasets("data-v1")
     assert {"Mimic3.h5", "Taxi.h5"} <= set(files)
     assert len(files) == 34
+
+
+def test_read_csv_static_column_can_be_the_id_column(tmp_path):
+    # Pamap2 keeps the time in seconds as a coordinate next to the datetime axis
+    rows = [("a", "s1", 1.5, 1.0), ("a", "s1", 2.5, 2.0), ("b", "s1", 1.5, 3.0)]
+    path = tmp_path / "t.csv"
+    pd.DataFrame(rows, columns=["ts_id", "signal_id", "seconds", "value_id"]).to_csv(
+        path, index=False
+    )
+    da = read_csv(
+        path,
+        time_id="seconds",
+        dims={"ts_id": [], "signal_id": [], "time_id": ["seconds"]},
+    )
+    assert da.shape == (2, 1, 2)
+    assert da["time_id"].dtype.kind == "M"
+    assert da["seconds"].dims == ("time_id",)
+    assert da["seconds"].values.tolist() == [1.5, 2.5]
+    np.testing.assert_array_equal(
+        da.data.todense()[:, 0, :], [[1.0, 2.0], [3.0, np.nan]]
+    )

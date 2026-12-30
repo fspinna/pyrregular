@@ -403,7 +403,8 @@ class _Dimension:
     def __init__(self, id_name, static_names):
         self.id_name = id_name
         self.static_names = list(static_names)
-        self.columns = [id_name] + self.static_names
+        # a static column may be the id column itself (Pamap2: the time in seconds)
+        self.columns = list(dict.fromkeys([id_name] + self.static_names))
         self.tables = []  # per chunk: the distinct (id, *statics) rows
 
     def add(self, df):
