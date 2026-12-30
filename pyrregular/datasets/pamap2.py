@@ -24,9 +24,10 @@ class Pamap2(ReaderInterface):
         activity, activity_count = np.unique(data["activity_name"], return_counts=True)
         activity = activity[activity_count > 1]
 
-        data = data.where(data.activity_name.isin(activity), drop=True)
-        # as suggested by the authors, we discard all the 0s activities (transient activities)
-        data = data.where(data.activity_name != "transient", drop=True)
+        # as suggested by the authors, the transient activity (0) is discarded.
+        # Selecting by position (not `where`) keeps the explicit NaNs.
+        keep = data.activity_name.isin(activity) & (data.activity_name != "transient")
+        data = data.isel(ts_id=np.flatnonzero(keep.to_numpy()))
 
         le = LabelEncoder()
         y = le.fit_transform(data["activity_id"].values)
@@ -96,8 +97,19 @@ def get_column_names():
 
 
 def _read_pamap(filenames, verbose=True):
+    """Long-format DataFrames of the PAMAP2 files, a few signals at a time.
+
+    A series is a stretch of rows with the same activity in one file. Transient
+    rows (activity 0) are not read: the authors say to discard them.
+
+    Missing values: the IMUs sample at 100 Hz, so a NaN is a value that was
+    expected and lost (a sensor dropping out): it is kept as an explicit NaN.
+    The heart rate is sampled at about 9 Hz: a NaN means "not sampled at this
+    instant" and no cell is stored.
+    """
     count = -1
-    last_values = None
+    signals = get_column_names()[2:]
+    id_vars = ["ts_id", "timestamp_s", "activity_id", "activity_name", "subject_id"]
     for file in tqdm(
         filenames,
         disable=not verbose,
@@ -108,46 +120,36 @@ def _read_pamap(filenames, verbose=True):
         subject_id = file.split("/")[-2][0] + file[:-4].split("subject")[-1]
 
         df_subject = pd.read_table(
-            file, sep="\s+", header=None, names=get_column_names()
+            file, sep=r"\s+", header=None, names=get_column_names()
         )
-        df_subject["activity_name"] = df_subject.activity_id.astype(int).apply(
-            lambda x: activity_names[x]
+        df_subject["activity_name"] = df_subject.activity_id.astype(int).map(
+            activity_names
         )
         df_subject["subject_id"] = subject_id
 
-        ts_ids = []
-        for row in tqdm(
-            df_subject[["activity_id", "subject_id"]].itertuples(index=False),
-            disable=not verbose,
-            total=len(df_subject),
-            desc="partitioning the data",
-            position=1,
-            leave=False,
-        ):
-            if row != last_values:
-                last_values = row
-                count += 1
-            ts_ids.append(count)
-        df_subject["ts_id"] = ts_ids
+        # a new series starts at each file and whenever the activity changes
+        new_series = df_subject.activity_id.ne(df_subject.activity_id.shift())
+        df_subject["ts_id"] = count + np.cumsum(new_series.to_numpy())
+        count = int(df_subject["ts_id"].iloc[-1])
 
-        melted_df_subject = df_subject.melt(
-            id_vars=[
-                "ts_id",
-                "timestamp_s",
-                "activity_id",
-                "activity_name",
-                "subject_id",
-            ],
-            value_vars=get_column_names()[1:],
-        )
-
-        for row in melted_df_subject.to_dict(orient="records"):
-            yield row
+        df_subject = df_subject[df_subject.activity_id != 0]
+        for start in range(0, len(signals), _SIGNALS_PER_FRAME):
+            melted = df_subject.melt(
+                id_vars=id_vars,
+                value_vars=signals[start : start + _SIGNALS_PER_FRAME],
+            )
+            not_sampled = (melted["variable"] == "heart_rate") & melted["value"].isna()
+            yield melted[~not_sampled]
 
 
-def read_pamap(verbose=True):
+_SIGNALS_PER_FRAME = 13
+
+
+def read_pamap(verbose=True, filenames=None):
+    if filenames is None:
+        filenames = glob.glob(str(data_original_folder()) + "/PAMAP2/*/*.dat")
     return read_csv(
-        filenames=glob.glob(str(data_original_folder()) + "/PAMAP2/*/*.dat"),
+        filenames=filenames,
         ts_id="ts_id",
         time_id="timestamp_s",
         signal_id="variable",
@@ -159,6 +161,7 @@ def read_pamap(verbose=True):
         },
         reader_fun=_read_pamap,
         verbose=verbose,
+        keep_missing=True,
     )
 
 
