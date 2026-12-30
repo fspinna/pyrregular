@@ -1,6 +1,5 @@
 import ast
 import warnings
-from datetime import datetime, timedelta, timezone
 from os import PathLike
 from pathlib import Path
 
@@ -636,9 +635,3 @@ def read_csv(
         )
 
     return xarr
-
-
-def get_current_aoe_time():
-    aoe_tz = timezone(timedelta(hours=-12))
-    current_time_aoe = datetime.now(timezone.utc).astimezone(aoe_tz)
-    return current_time_aoe.isoformat()

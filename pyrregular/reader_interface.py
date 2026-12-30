@@ -12,6 +12,7 @@ from pyrregular.data_utils import (
 from pyrregular.data_versions import build_provenance
 from pyrregular.io_utils import load_from_file, load_yaml, save_to_file
 from pyrregular.ragged import save_netcdf
+from pyrregular.task_configs import validate_configs
 
 
 class ReaderInterface(ABC):
@@ -69,6 +70,9 @@ class ReaderInterface(ABC):
         # which code built the file, and when (refuses uncommitted builder code)
         data.attrs.update(build_provenance(allow_dirty=allow_dirty))
         data.attrs.update(metadata)
+        # a config that names a missing column, or a split with other values than
+        # train/test, stops the build here instead of reaching the published file
+        validate_configs(data.attrs["configs"], data)
         return data
 
     @classmethod

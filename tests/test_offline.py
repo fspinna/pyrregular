@@ -1560,3 +1560,17 @@ def test_sampling_statistics_features():
     np.testing.assert_array_equal(SamplingStatistics().fit(Y).transform(Y), F)
     with pytest.raises(ValueError, match="concatenate_time"):
         SamplingStatistics().fit(X[:, :1])
+
+
+def test_validate_configs_warns_about_missing_targets(da_tasks):
+    from pyrregular.task_configs import validate_configs
+
+    configs = da_tasks.attrs["configs"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # complete targets: no warning
+        validate_configs(configs, da_tasks)
+    target = da_tasks["y"].values.astype(float)
+    target[0] = nan
+    broken = da_tasks.assign_coords(y=("ts_id", target))
+    with pytest.warns(UserWarning, match="'default'.*'y' is missing for 1 of 4"):
+        validate_configs(configs, broken)

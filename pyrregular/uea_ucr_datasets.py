@@ -12,6 +12,7 @@ from pyrregular.data_utils import (
 from pyrregular.data_versions import build_provenance
 from pyrregular.io_utils import load_yaml
 from pyrregular.ragged import save_netcdf
+from pyrregular.task_configs import validate_configs
 
 univariate_variable_length = [
     "AllGestureWiimoteX",
@@ -63,10 +64,8 @@ def save_fixed_dataset(dataset_name, allow_dirty=False):
     le = LabelEncoder()
     target_num = le.fit_transform(target)
     # title, license, citation and task configs come from metadata/<name>.yml, as
-    # for the other builders (data-v1 files carried placeholders instead). The
-    # underscore keys of those files are build stamps of data-v1.
+    # for the other builders (data-v1 files carried placeholders instead)
     metadata = load_yaml(str(metadata_folder() / f"{dataset_name}.yml"))
-    metadata = {k: v for k, v in metadata.items() if not k.startswith("_")}
     metadata = {**build_provenance(allow_dirty=allow_dirty), **metadata}
     df = xr.DataArray(
         X_coo,
@@ -83,6 +82,7 @@ def save_fixed_dataset(dataset_name, allow_dirty=False):
         label=("ts_id", target),
     )
     df.attrs = metadata
+    validate_configs(metadata["configs"], df)
     save_netcdf(df, data_final_folder() / (dataset_name + ".nc"))
 
 

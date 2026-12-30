@@ -30,7 +30,10 @@ Fields:
   that marks history and future. ``split`` is then optional.
 """
 
+import warnings
+
 import numpy as np
+import pandas as pd
 
 TASKS = ("classification", "regression", "forecasting", "other")
 LEVELS = ("series", "observation")
@@ -43,11 +46,25 @@ def validate_configs(configs, da=None):
 
     With ``da``, also check the configs against the data: target, split and
     excluded columns must be per-series coordinates, and split values must be
-    ``train`` / ``test``.
+    ``train`` / ``test``. A target that is missing for some series is allowed,
+    with a warning that says for how many.
     """
     problems = _problems(configs, da)
     if problems:
         raise ValueError("invalid task configs:\n- " + "\n- ".join(problems))
+    if da is not None:
+        for name, config in configs.items():
+            target = config.get("target")
+            if config.get("level", "series") != "series" or target not in da.coords:
+                continue
+            missing = int(pd.isna(da[target].values).sum())
+            if missing:
+                warnings.warn(
+                    f"config {name!r}: the target {target!r} is missing for "
+                    f"{missing} of {da.sizes['ts_id']} series; drop them before "
+                    "training or evaluating on this task.",
+                    stacklevel=2,
+                )
 
 
 def _problems(configs, da):
