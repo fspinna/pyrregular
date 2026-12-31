@@ -286,7 +286,7 @@ model.score(X_test, y_test)
 | Productivity Prediction of Garment Employees | Imran et al., 2021                                                  |
 | ShakeGestureWiimoteZ                         | Guna et al., 2014                                                   |
 | SpokenArabicDigits                           | Hammami & Bedda, 2010                                               |
-| T-Drive                                      | Yuan et al., 2011                                                   |
+| T-Drive                                      | Yuan et al., 2011; Yuan et al., 2010                                |
 | Terrestrial vessel automatic identification system (AIS) | Grgičević, 2023                                         |
 | Vehicle Trajectories (Chorochronos Archive)  | Chorochronos Archive, 2019                                          |
 
