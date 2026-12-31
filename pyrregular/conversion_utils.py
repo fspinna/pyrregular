@@ -111,7 +111,11 @@ def _reset_time_index(
         fill_value=arr.fill_value,
     )
     if ts_level:
-        new_time_idx = sparse.nanmax(new_time_idx, axis=signal_idx, keepdims=True)
+        with warnings.catch_warnings():
+            # the padding of the shorter series has no time in any signal: newer
+            # versions of sparse warn about it ("All-NaN slice encountered")
+            warnings.filterwarnings("ignore", "All-NaN slice", RuntimeWarning)
+            new_time_idx = sparse.nanmax(new_time_idx, axis=signal_idx, keepdims=True)
     if not absolute_time:
         new_time_idx = new_time_idx - new_time_idx[:, :, 0:1]
     if normalize_time:

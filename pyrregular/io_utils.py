@@ -117,9 +117,7 @@ def load_yaml(filename: str):
 def _read_csvs(filenames: list, chunksize=1000, reader_fun=None, **kwargs):
     for filename in filenames:
         # round_trip: correctly rounded floats, identical on every platform
-        for df in pd.read_csv(
-            filename, chunksize=chunksize, float_precision="round_trip"
-        ):
+        for df in pd.read_csv(filename, chunksize=chunksize, **_FLOAT_PRECISION):
             if reader_fun is None:
                 for row in df.to_dict(orient="records"):
                     yield row
@@ -363,13 +361,20 @@ def read_csv_legacy(
 
 _ROWS_PER_FRAME = 100_000
 
+# Correctly rounded floats, identical on every platform. From pandas 3.1 the
+# default parser gives them and the argument is deprecated.
+_PANDAS_VERSION = tuple(int(part) for part in pd.__version__.split(".")[:2])
+_FLOAT_PRECISION = (
+    {} if _PANDAS_VERSION >= (3, 1) else {"float_precision": "round_trip"}
+)
+
 
 def _read_csv_frames(filenames, chunksize=_ROWS_PER_FRAME, **kwargs):
     """Default reader: the CSV files in chunks, as DataFrames."""
     for filename in filenames:
         # round_trip: correctly rounded floats, identical on every platform
         yield from pd.read_csv(
-            filename, chunksize=chunksize, float_precision="round_trip", **kwargs
+            filename, chunksize=chunksize, **_FLOAT_PRECISION, **kwargs
         )
 
 
