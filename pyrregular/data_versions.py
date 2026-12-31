@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 # Oldest first; the last one is the default of this release.
 DATA_VERSIONS = {
     "data-v1": "f416b1b432f248a73323222f2378d0e8433ca6d2",
+    "data-v2": "d1ec098b30f9b7d81e84407ebb76b680e1f9e8eb",
 }
 DEFAULT_DATA_VERSION = list(DATA_VERSIONS)[-1]
 

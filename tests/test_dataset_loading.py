@@ -43,4 +43,6 @@ def test_registry_matches_files_at_data_revision(data_version):
         for entry in tree
         if entry["type"] == "file" and "lfs" in entry
     }
-    assert remote == read_registry(data_version)
+    # the files of the other data versions sit in the same folder
+    registry = read_registry(data_version)
+    assert {name: remote.get(name) for name in registry} == registry

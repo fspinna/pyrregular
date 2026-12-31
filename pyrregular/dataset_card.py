@@ -36,7 +36,7 @@ Naturally irregular time series (uneven sampling, missing observations, signals
 recorded at different times, variable-length sequences) in one standardized
 format, for classification and regression. These are the datasets of the
 [pyrregular]({repo}) Python library, including the 34 of the ICLR 2026
-benchmark. The files are HDF5, read by the library (the dataset viewer is off):
+benchmark. The files are read by the library (the dataset viewer is off):
 
 ```bash
 pip install pyrregular
@@ -44,11 +44,18 @@ pip install pyrregular
 
 ```python
 from pyrregular import load_dataset
-df = load_dataset("Garment")
+da = load_dataset("Garment").data
 ```
 
-The files are versioned with git tags (`data-v1`, ...); each pyrregular release
-downloads one fixed version.
+The files are versioned with git tags, and each pyrregular release downloads one
+fixed version by default:
+
+- `data-v2` (pyrregular 0.5.0 and later): {n_datasets} datasets, one netCDF file
+  each (`data_final/*.nc`, one row per observation), which also open with xarray;
+- `data-v1` (the data of the paper, pyrregular up to 0.4): 38 datasets, HDF5 files
+  (`data_final/*.h5`). Load it with `load_dataset(name, data_version="data-v1")`.
+
+The table below describes `data-v2`.
 
 ## Licenses
 

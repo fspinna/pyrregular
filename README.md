@@ -73,9 +73,10 @@ print(pooch.os_cache("pyrregular"))
 
 The repository is hosted at: https://huggingface.co/datasets/splandi/pyrregular/
 
-The datasets are versioned: a data version is a tag on Hugging Face (currently
-[`data-v1`](https://huggingface.co/datasets/splandi/pyrregular/tree/data-v1)). `load_dataset` loads the latest
-version known to the installed release; pass `data_version` to choose one:
+The datasets are versioned: a data version is a tag on Hugging Face
+([`data-v1`](https://huggingface.co/datasets/splandi/pyrregular/tree/data-v1),
+[`data-v2`](https://huggingface.co/datasets/splandi/pyrregular/tree/data-v2)). `load_dataset` loads the latest
+version known to the installed release (`data-v2` from pyrregular 0.5.0); pass `data_version` to choose one:
 
 ```python
 da = load_dataset("Garment", data_version="data-v1").data
@@ -222,7 +223,7 @@ model.score(X_test, y_test)
 | DodgerLoopDay                                | Ihler et al., 2006                                                  |
 | DodgerLoopGame                               | Ihler et al., 2006                                                  |
 | DodgerLoopWeekend                            | Ihler et al., 2006                                                  |
-| Geolife                                      | Zheng et al., 2009; Zheng et al., 2008; Zheng et al., 2010          |
+| Geolife Supervised                           | Zheng et al., 2009; Zheng et al., 2008; Zheng et al., 2010          |
 | GestureMidAirD1                              | Caputo et al., 2018                                                 |
 | GestureMidAirD2                              | Caputo et al., 2018                                                 |
 | GestureMidAirD3                              | Caputo et al., 2018                                                 |
@@ -233,16 +234,18 @@ model.score(X_test, y_test)
 | JapaneseVowels                               | Kudo et al., 1999                                                   |
 | Localization Data for Person Activity        | Vidulin et al., 2010                                                |
 | MelbournePedestrian                          | City of Melbourne, 2019                                             |
-| MIMIC-III Clinical Database (Demo)           | Johnson et al., 2016; Johnson et al., 2019; Goldberger et al., 2000 |
+| MIMIC-III Clinical Database Demo             | Johnson et al., 2016; Johnson et al., 2019; Goldberger et al., 2000 |
 | PAMAP2 Physical Activity Monitoring          | Reiss & Stricker, 2012                                              |
 | PhysioNet 2012                               | Silva et al., 2012                                                  |
 | PhysioNet 2019                               | Reyna et al., 2020                                                  |
 | PickupGestureWiimoteZ                        | Guna et al., 2014                                                   |
 | PLAID                                        | Gao et al., 2014                                                    |
-| Porto Taxi Service Trajectories              | Moreira-Matias et al., 2013                                         |
+| Porto Taxi Service Trajectories (ECML/PKDD 2015 Challenge) | Moreira-Matias et al., 2013                           |
 | Productivity Prediction of Garment Employees | Imran et al., 2021                                                  |
 | ShakeGestureWiimoteZ                         | Guna et al., 2014                                                   |
 | SpokenArabicDigits                           | Hammami & Bedda, 2010                                               |
+| T-Drive                                      | Yuan et al., 2011                                                   |
+| Terrestrial vessel automatic identification system (AIS) | Grgičević, 2023                                         |
 | Vehicle Trajectories (Chorochronos Archive)  | Chorochronos Archive, 2019                                          |
 
 

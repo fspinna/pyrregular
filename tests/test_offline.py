@@ -337,23 +337,30 @@ def test_docs_to_long_static_roundtrip(tmp_path):
 
 
 def test_list_datasets_includes_first_registry_line():
-    registry = DOCS.parent.parent / "pyrregular" / "registry" / "data-v1.txt"
-    names = [line.split()[0] for line in registry.read_text().splitlines() if line]
-    # names as load_dataset takes them: no file extension
-    assert list_datasets() == sorted(name.rsplit(".", 1)[0] for name in names)
-    assert "InsectWingbeat" in list_datasets()
+    from pyrregular.data_versions import DATA_VERSIONS, registry_path
+
+    for data_version in [None, *DATA_VERSIONS]:  # None: the default version
+        lines = registry_path(data_version).read_text().splitlines()
+        names = [line.split()[0] for line in lines if line]
+        # names as load_dataset takes them: no file extension
+        assert list_datasets(data_version) == sorted(
+            name.rsplit(".", 1)[0] for name in names
+        )
+        assert "InsectWingbeat" in list_datasets(data_version)
+    assert len(list_datasets("data-v1")) == 38 and len(list_datasets("data-v2")) == 36
 
 
 def test_list_paper_datasets():
-    paper = list_paper_datasets()
-    assert len(paper) == 34
-    assert set(paper) <= set(list_datasets())
-    assert set(list_datasets()) - set(paper) == {
-        "Ais",
-        "CombinedTrajectories",
-        "Geolife",
-        "TDrive",
+    not_in_the_paper = {
+        "data-v1": {"Ais", "CombinedTrajectories", "Geolife", "TDrive"},
+        "data-v2": {"AisVessels", "TDrive"},
     }
+    for data_version, others in not_in_the_paper.items():
+        paper = list_paper_datasets(data_version)
+        assert len(paper) == 34
+        assert set(paper) <= set(list_datasets(data_version))
+        assert set(list_datasets(data_version)) - set(paper) == others
+    assert list_paper_datasets() == list_paper_datasets("data-v2")  # the default
 
 
 def test_version():
@@ -397,7 +404,7 @@ def test_api_token_is_sent(monkeypatch):
     assert (
         repository.load_dataset_from_file("Garment", api_token="hf_x") == "fake/path.h5"
     )
-    assert seen["name"] == "Garment.h5"
+    assert seen["name"] == "Garment.nc"  # the file of the default data version
     assert seen["downloader"].kwargs["headers"] == {"Authorization": "Bearer hf_x"}
 
 
@@ -1372,6 +1379,7 @@ def test_pamap2_splits_by_subject(tmp_path):
 def test_builders_write_final_files_as_ragged_netcdf(tmp_path, monkeypatch, da):
     # the final file of a builder is netCDF in the ragged layout, with provenance
     from pyrregular import reader_interface
+    from pyrregular.data_versions import next_data_version
     from pyrregular.dev.repository_dev import new_registry_from_data_folder
     from pyrregular.ragged import is_ragged_file
     from pyrregular.reader_interface import ReaderInterface
@@ -1396,7 +1404,8 @@ def test_builders_write_final_files_as_ragged_netcdf(tmp_path, monkeypatch, da):
     assert is_ragged_file(tmp_path / "Toy.nc")
     final = Toy.load_final_version()
     assert final.attrs["title"] == "Toy"
-    assert final.attrs["data_version"] == "data-v2"
+    # a new build belongs to the version after the latest published one
+    assert final.attrs["data_version"] == next_data_version() == "data-v3"
     assert final["split_default"].values.tolist() == ["train", "test"]
     np.testing.assert_array_equal(final.data.todense(), da.data.todense())
     # the registry of the new version lists the netCDF files only
