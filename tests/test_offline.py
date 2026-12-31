@@ -25,6 +25,7 @@ import json
 import re
 import warnings
 from pathlib import Path
+from types import SimpleNamespace
 
 import h5py
 import numpy as np
@@ -413,9 +414,53 @@ def test_fill_time_index():
     assert_equal_nan(_fill_time_index(T, nan_delta=2)[1, 0], [5, 7, 9, 11, 13])
 
 
+def test_paper_module_is_pinned_to_the_paper(monkeypatch, da_tasks):
+    from pyrregular import paper
+    from pyrregular.data_versions import DATA_VERSIONS
+
+    assert paper.DATA_VERSION == "data-v1" and "data-v1" in DATA_VERSIONS
+    assert paper.list_datasets() == list_paper_datasets("data-v1")
+    assert {"Mimic3", "Taxi"} <= set(paper.list_datasets())  # the paper's names
+    assert paper.list_models() == list_paper_models()
+
+    # every table has the paper's datasets as rows and its models as columns
+    for metric in paper.METRICS:
+        for statistic in ("mean", "std"):
+            table = paper.results(metric, statistic)
+            assert sorted(table.index) == paper.list_datasets()
+            assert list(table.columns) == paper.list_models()
+    assert paper.results().loc["Garment", "ROCKET"] == pytest.approx(0.666667)
+    with pytest.raises(ValueError, match="Unknown metric"):
+        paper.results("auc")
+
+    # only NCDE was given the time, normalised, as the last channel
+    assert paper.conversion("NCDE")["concatenate_time"] is True
+    assert paper.conversion("NCDE")["normalize_time"] is True
+    for model in set(paper.list_models()) - {"NCDE"}:
+        assert "concatenate_time" not in paper.conversion(model)
+    assert paper.conversion() == paper.conversion("ROCKET")
+    with pytest.raises(ValueError, match="not a model of the paper"):
+        paper.conversion("mtand")
+
+    # the data version does not follow the default of the release
+    asked = {}
+
+    def fake_load(name, api_token=None, data_version=None):
+        asked.update(name=name, data_version=data_version)
+        return SimpleNamespace(data=da_tasks)
+
+    monkeypatch.setattr(paper, "load_dataset_from_huggingface_via_xarray", fake_load)
+    X_train, y_train, X_test, y_test = paper.load("Garment")
+    assert asked == {"name": "Garment", "data_version": "data-v1"}
+    assert len(X_train) == len(y_train) and len(X_test) == len(y_test)
+    assert paper.load("Garment", model="NCDE")[0].shape[1] == X_train.shape[1] + 1
+
+
 def test_list_paper_models():
     # same names as the columns of the paper's result tables
-    header = (DOCS.parent.parent / "assets/results/accuracy_mean.csv").read_text()
+    header = (
+        DOCS.parent.parent / "pyrregular/paper_results/accuracy_mean.csv"
+    ).read_text()
     assert list_paper_models() == header.splitlines()[0].split(",")[2:]
     # every entry points to an existing pipeline, checked without importing it
     from pyrregular.models import PAPER_MODELS

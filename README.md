@@ -81,8 +81,7 @@ version known to the installed release; pass `data_version` to choose one:
 da = load_dataset("Garment", data_version="data-v1").data
 ```
 
-The results of the pyrregular paper were obtained on `data-v1`, on the 34 datasets listed by
-`list_paper_datasets()`.
+The results of the pyrregular paper were obtained on `data-v1`: see [Reproducing the paper](#reproducing-the-paper).
 
 ## Downstream tasks
 ### Classification
@@ -152,13 +151,34 @@ There are several pipelines available in `pyrregular.models`:
   can be solved from the values, from the sampling pattern, or from neither.
 - `raindrop` also needs `torch-scatter`, built for your torch/CUDA version
   (see the [PyG install instructions](https://github.com/rusty1s/pytorch_scatter#installation)).
-- To reproduce the paper, `list_paper_models()` lists its 12 models (the last five models of the
-  table are not among them) and
-  `pyrregular.models.get_paper_model(name)` returns a fresh copy of each pipeline. The paper's BORF
+- To reproduce the paper, see [Reproducing the paper](#reproducing-the-paper). The paper's BORF
   is the aeon implementation (`pip install "pyrregular[aeon]"`).
 - These pipelines wrap fast-moving third-party libraries. They are tested weekly against the latest
   versions, but an upstream release can break one between pyrregular releases; to reproduce the paper
   results exactly, pin the library versions.
+
+### Reproducing the paper
+The paper evaluates 12 classifiers on 34 datasets. `pyrregular.paper` gives that benchmark as it was run,
+whatever the defaults of the release you have installed: the datasets come from `data-v1`, with the names and
+the train/test split of the paper, and each model gets the input it got in the paper (the values only, or,
+for NCDE, the values plus the normalised time as the last channel).
+
+```python
+from pyrregular import paper
+
+paper.list_datasets()   # the 34 datasets
+paper.list_models()     # the 12 models
+
+X_train, y_train, X_test, y_test = paper.load("Garment", model="ROCKET")
+model = paper.get_model("ROCKET").fit(X_train, y_train)
+model.score(X_test, y_test)
+
+paper.results("accuracy").loc["Garment", "ROCKET"]   # the number in the paper
+```
+
+`paper.results(metric, statistic)` returns the tables of the paper as DataFrames (one row per dataset, one
+column per model; `statistic` is `"mean"` or `"std"` over the runs). The numbers also depend on the versions
+of the model libraries, which changed during the experiments, so expect small differences.
 
 ### Regression
 Regression is still work in progress, but is available for some datasets:
