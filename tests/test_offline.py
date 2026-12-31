@@ -1582,6 +1582,30 @@ def test_summary_statistics_features():
     )
 
 
+def test_summary_statistics_with_time_as_a_channel():
+    # same values in both classes, different sampling times: the values alone
+    # cannot tell the classes apart, the time given as one more channel can
+    from sklearn.base import clone
+
+    from pyrregular.models.summary_stats import summary_stats_rf_pipeline
+
+    rng = np.random.default_rng(0)
+    y = np.repeat([0, 1], 40)
+    times = np.sort(
+        rng.uniform(0, 1, (80, 20)) ** np.where(y == 0, 1, 3)[:, None], axis=1
+    )
+    values = np.ones((80, 1, 20))
+    X = np.concatenate([values, times[:, None, :]], axis=1)
+    train = np.arange(80) % 2 == 0
+
+    with_time = clone(summary_stats_rf_pipeline).set_params(
+        randomforestclassifier__n_estimators=50, randomforestclassifier__random_state=0
+    )
+    assert with_time.fit(X[train], y[train]).score(X[~train], y[~train]) > 0.9
+    values_only = clone(with_time).fit(values[train], y[train])
+    assert values_only.score(values[~train], y[~train]) <= 0.6
+
+
 def test_sampling_statistics_features():
     from pyrregular.models.sampling_stats import SamplingStatistics
 

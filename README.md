@@ -150,6 +150,12 @@ There are several pipelines available in `pyrregular.models`:
   companion baseline: it never looks at the values, only at when each signal is observed (give it
   `X, _ = da.irr.to_dense(concatenate_time=True)`). Together the two baselines show whether a dataset
   can be solved from the values, from the sampling pattern, or from neither.
+- **Time as a channel.** The pipelines that take only the values (`lgbm`, `rocket`, `rifc`, `borf`, `knn`,
+  `svm`, `summary_stats`) accept any number of channels, so each has a time-aware version at no cost: give
+  it the timestamps as one more channel, with `X, _ = da.irr.to_dense(concatenate_time=True, normalize_time=True)`.
+  The model then treats the time like any other signal. `normalize_time=True` puts the times of each series
+  between 0 and 1; without it the channel holds the raw times (seconds for dates), which keeps the duration
+  of the series but has a very different scale from the values.
 - `raindrop` also needs `torch-scatter`, built for your torch/CUDA version
   (see the [PyG install instructions](https://github.com/rusty1s/pytorch_scatter#installation)).
 - To reproduce the paper, see [Reproducing the paper](#reproducing-the-paper). The paper's BORF
@@ -178,8 +184,44 @@ paper.results("accuracy").loc["Garment", "ROCKET"]   # the number in the paper
 ```
 
 `paper.results(metric, statistic)` returns the tables of the paper as DataFrames (one row per dataset, one
-column per model; `statistic` is `"mean"` or `"std"` over the runs). The numbers also depend on the versions
-of the model libraries, which changed during the experiments, so expect small differences.
+column per model; `statistic` is `"mean"` or `"std"` over the runs).
+
+### Why your results can differ from the paper
+Much has changed since the experiments of the paper, in the data and in the models. If you run a model
+with the defaults of this release and compare it with the tables of the paper, expect differences.
+`pyrregular.paper` removes the ones that come from the data; the ones that come from the models remain.
+
+**The data.** The paper used `data-v1`; the default is now `data-v2`, where every dataset was rebuilt from
+its source. For most datasets the values are the same. These are not:
+
+- *Pamap2*: the train/test split is by subject (subjects 106 and 108 are the test set), so no subject is
+  on both sides, and values lost when a sensor dropped out are stored as missing instead of being dropped.
+- *Physionet2012*: it has the three sets of the challenge (11,988 patients), with sets A and B as training
+  set and set C as test set. Values coded as -1 (unknown) are missing values.
+- *Abf*: the times are the generated ones, between 0 and 1. In `data-v1` they were multiplied by 10^8 and
+  truncated, which made some of them coincide.
+- *Garment*, *Seabirds*, *AisVessels*: the times are in UTC, so they move by a constant (1, 3 and 4 hours).
+  *Animals*, *Vehicles*: the time is a number that starts at 0 in each trajectory, not a date.
+- *Mimic3*, *Ais* and *Taxi* are now `Mimic3Demo`, `AisVessels` and `PortoTaxi`.
+
+**The inputs.** The models of the paper were given the values only, except NCDE, which also got the
+normalised time. In this release `to_dense` returns numeric times as they are (before, they were
+multiplied by `1e-9`), which changes the time channel of the models that use it, unless the time is
+normalised.
+
+**The models.**
+
+- *Library versions.* The experiments ran between 2024 and 2025 on several machines and environments, and
+  the model libraries (pypots, sktime, lightgbm, scikit-learn, aeon) changed in the meantime. There is no
+  single environment that reproduces every number, and the pipelines here follow the current versions.
+- *Randomness.* Most models have a random component and the pipelines do not fix a seed. The paper reports
+  the mean over several runs; a single run falls around it (see `paper.results(metric, "std")`).
+- *BORF.* The paper used the aeon implementation (`paper.get_model("BORF")`); `borf_pipeline` uses
+  `fast-borf`.
+- *Hardware.* The neural models are not deterministic across devices and library builds.
+
+A deterministic model on the paper's data gives the paper's number: `LGBM` on Garment, Animals, Vehicles
+and JapaneseVowels matches the tables to the fourth decimal with current libraries.
 
 ### Regression
 Regression is still work in progress, but is available for some datasets:
