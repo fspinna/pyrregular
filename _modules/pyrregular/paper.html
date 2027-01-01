@@ -1,0 +1,247 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.paper &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/_modules/pyrregular/paper.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">pyrregular.paper</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pyrregular.paper</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""The benchmark of the pyrregular paper, as it was run.</span>
+
+<span class="sd">The paper (ICLR 2026) evaluates 12 classifiers on 34 datasets. Everything here</span>
+<span class="sd">is pinned to that setting, whatever the defaults of the installed release:</span>
+
+<span class="sd">- the data are those of ``data-v1`` (later data versions fix and change some</span>
+<span class="sd">  datasets, their names and their splits);</span>
+<span class="sd">- the names are those of the paper's tables (``Mimic3``, ``Taxi``);</span>
+<span class="sd">- each model gets the input it got in the paper: the values only, or, for</span>
+<span class="sd">  NCDE, the values plus the normalised time as the last channel;</span>
+<span class="sd">- the train/test split is the one stored in the dataset.</span>
+
+<span class="sd">    from pyrregular import paper</span>
+
+<span class="sd">    X_train, y_train, X_test, y_test = paper.load("Garment", model="ROCKET")</span>
+<span class="sd">    model = paper.get_model("ROCKET").fit(X_train, y_train)</span>
+<span class="sd">    model.score(X_test, y_test)</span>
+<span class="sd">    paper.results("accuracy").loc["Garment", "ROCKET"]</span>
+
+<span class="sd">The numbers of the paper also depend on the versions of the model libraries,</span>
+<span class="sd">which changed during the experiments: expect small differences.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pathlib</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.data_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_paper_datasets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">PAPER_MODELS</span><span class="p">,</span> <span class="n">get_paper_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.repository</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset_from_huggingface_via_xarray</span>
+
+<span class="n">DATA_VERSION</span> <span class="o">=</span> <span class="s2">"data-v1"</span>
+
+<span class="c1"># keyword arguments of `da.irr.to_dense` used in the paper</span>
+<span class="n">VALUES_ONLY</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span> <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">VALUES_AND_TIME</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+    <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span> <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalize_time</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+<span class="c1"># the models that were given the time; the others got the values only</span>
+<span class="n">TIME_AS_CHANNEL</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"NCDE"</span><span class="p">,)</span>
+
+<span class="n">METRICS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"accuracy"</span><span class="p">,</span>
+    <span class="s2">"balanced_accuracy"</span><span class="p">,</span>
+    <span class="s2">"f1"</span><span class="p">,</span>
+    <span class="s2">"precision"</span><span class="p">,</span>
+    <span class="s2">"recall"</span><span class="p">,</span>
+    <span class="s2">"jaccard"</span><span class="p">,</span>
+    <span class="s2">"roc_auc"</span><span class="p">,</span>
+    <span class="s2">"fit_time"</span><span class="p">,</span>
+    <span class="s2">"predict_time"</span><span class="p">,</span>
+    <span class="s2">"total_time"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">_RESULTS_DIR</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"paper_results"</span>
+
+
+<div class="viewcode-block" id="list_datasets">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.list_datasets">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_datasets</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""The 34 datasets of the paper, with the names of its tables."""</span>
+    <span class="k">return</span> <span class="n">list_paper_datasets</span><span class="p">(</span><span class="n">DATA_VERSION</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="list_models">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.list_models">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_models</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""The 12 models of the paper, with the names of its tables."""</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">PAPER_MODELS</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_model">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.get_model">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_model</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An unfitted copy of a paper model's pipeline (imports its library)."""</span>
+    <span class="n">_check_model</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">get_paper_model</span><span class="p">(</span><span class="n">name</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="conversion">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.conversion">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">conversion</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The ``to_dense`` keyword arguments a model was given in the paper."""</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">_check_model</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">VALUES_AND_TIME</span> <span class="k">if</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">TIME_AS_CHANNEL</span> <span class="k">else</span> <span class="n">VALUES_ONLY</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="load_dataset">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.load_dataset">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_dataset</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">api_token</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A paper dataset, from ``data-v1``. Today's name of a renamed dataset is</span>
+<span class="sd">    accepted too (``Mimic3Demo`` loads ``Mimic3``)."""</span>
+    <span class="k">return</span> <span class="n">load_dataset_from_huggingface_via_xarray</span><span class="p">(</span>
+        <span class="n">name</span><span class="p">,</span> <span class="n">api_token</span><span class="o">=</span><span class="n">api_token</span><span class="p">,</span> <span class="n">data_version</span><span class="o">=</span><span class="n">DATA_VERSION</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="load">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.load">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">api_token</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``X_train, y_train, X_test, y_test`` of a paper dataset, as in the paper.</span>
+
+<span class="sd">    model: the paper model the arrays are for (see ``list_models``); it decides</span>
+<span class="sd">    whether the time is added as the last channel. ``None``: the values only,</span>
+<span class="sd">    which is what every model but NCDE was given.</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pyrregular.accessor</span>  <span class="c1"># noqa: F401  (registers the .irr accessor)</span>
+
+    <span class="n">da</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">api_token</span><span class="o">=</span><span class="n">api_token</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+    <span class="n">y</span><span class="p">,</span> <span class="n">split</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">get_task_target_and_split</span><span class="p">()</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">to_dense</span><span class="p">(</span><span class="o">**</span><span class="n">conversion</span><span class="p">(</span><span class="n">model</span><span class="p">))</span>
+    <span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">split</span> <span class="o">==</span> <span class="s2">"train"</span><span class="p">,</span> <span class="n">split</span> <span class="o">==</span> <span class="s2">"test"</span>
+    <span class="k">return</span> <span class="n">X</span><span class="p">[</span><span class="n">train</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">train</span><span class="p">],</span> <span class="n">X</span><span class="p">[</span><span class="n">test</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">test</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="results">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.paper.html#pyrregular.paper.results">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">metric</span><span class="o">=</span><span class="s2">"accuracy"</span><span class="p">,</span> <span class="n">statistic</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A result table of the paper: one row per dataset, one column per model.</span>
+
+<span class="sd">    metric: one of ``METRICS``. statistic: "mean" or "std" over the runs.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">metric</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">METRICS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown metric </span><span class="si">{</span><span class="n">metric</span><span class="si">!r}</span><span class="s2">; choose among </span><span class="si">{</span><span class="n">METRICS</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">statistic</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"std"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'statistic is "mean" or "std", not </span><span class="si">{</span><span class="n">statistic</span><span class="si">!r}</span><span class="s1">.'</span><span class="p">)</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">_RESULTS_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">metric</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">statistic</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="s2">"dataset"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">table</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="s2">"abbreviation"</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_model</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PAPER_MODELS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is not a model of the paper; choose among </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">PAPER_MODELS</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

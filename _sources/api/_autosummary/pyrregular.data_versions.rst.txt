@@ -1,0 +1,18 @@
+pyrregular.data\_versions
+=========================
+
+.. automodule:: pyrregular.data_versions
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      build_provenance
+      builder_commit
+      dataset_file
+      next_data_version
+      read_registry
+      registry_path
+      resolve_data_version
+   

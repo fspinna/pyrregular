@@ -8,9 +8,9 @@ pyrregular.io\_utils
 
    .. autosummary::
    
-      get_current_aoe_time
       load_from_file
       load_yaml
       read_csv
+      read_csv_legacy
       save_to_file
    

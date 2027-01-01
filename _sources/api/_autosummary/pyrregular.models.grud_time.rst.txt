@@ -1,0 +1,19 @@
+pyrregular.models.grud\_time
+============================
+
+.. automodule:: pyrregular.models.grud_time
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      grud_time_pipeline
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      GRUD
+      GRUDTimeClassifier
+   

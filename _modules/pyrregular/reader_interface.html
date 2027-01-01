@@ -83,12 +83,10 @@
     <span class="n">data_intermediate_folder</span><span class="p">,</span>
     <span class="n">metadata_folder</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.io_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">get_current_aoe_time</span><span class="p">,</span>
-    <span class="n">load_from_file</span><span class="p">,</span>
-    <span class="n">load_yaml</span><span class="p">,</span>
-    <span class="n">save_to_file</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.data_versions</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_provenance</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.io_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_from_file</span><span class="p">,</span> <span class="n">load_yaml</span><span class="p">,</span> <span class="n">save_to_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.ragged</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_netcdf</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.task_configs</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_configs</span>
 
 
 <div class="viewcode-block" id="ReaderInterface">
@@ -121,13 +119,13 @@
 <div class="viewcode-block" id="ReaderInterface.save_final_version">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.reader_interface.html#pyrregular.reader_interface.ReaderInterface.save_final_version">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">save_final_version</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_final_version</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">allow_dirty</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
         <span class="n">data</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">load_intermediate_version</span><span class="p">()</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">fix_intermediate_version</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
-        <span class="n">save_to_file</span><span class="p">(</span>
-            <span class="n">data_array</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
-            <span class="n">filename</span><span class="o">=</span><span class="n">data_final_folder</span><span class="p">()</span>
-            <span class="o">/</span> <span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">__get_name_from_classname</span><span class="p">())</span> <span class="o">+</span> <span class="s2">".h5"</span><span class="p">),</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">fix_intermediate_version</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">verbose</span><span class="p">,</span> <span class="n">allow_dirty</span><span class="o">=</span><span class="n">allow_dirty</span><span class="p">)</span>
+        <span class="c1"># final files are netCDF in the ragged layout (data-v2); intermediate</span>
+        <span class="c1"># files stay in the old HDF5 layout</span>
+        <span class="n">save_netcdf</span><span class="p">(</span>
+            <span class="n">data</span><span class="p">,</span> <span class="n">data_final_folder</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">__get_name_from_classname</span><span class="p">())</span> <span class="o">+</span> <span class="s2">".nc"</span><span class="p">)</span>
         <span class="p">)</span></div>
 
 
@@ -150,13 +148,18 @@
 <div class="viewcode-block" id="ReaderInterface.fix_intermediate_version">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.reader_interface.html#pyrregular.reader_interface.ReaderInterface.fix_intermediate_version">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">fix_intermediate_version</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">DataArray</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataArray</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fix_intermediate_version</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">DataArray</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">allow_dirty</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataArray</span><span class="p">:</span>
         <span class="n">data</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_fix_intermediate_version</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
         <span class="n">metadata</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_get_metadata</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">attrs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>  <span class="c1"># shouldn't be necessary, but just to be sure</span>
-        <span class="n">data</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"_is_fixed"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="n">data</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"_fixed_at"</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_current_aoe_time</span><span class="p">()</span>
+        <span class="c1"># which code built the file, and when (refuses uncommitted builder code)</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">build_provenance</span><span class="p">(</span><span class="n">allow_dirty</span><span class="o">=</span><span class="n">allow_dirty</span><span class="p">))</span>
         <span class="n">data</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">metadata</span><span class="p">)</span>
+        <span class="c1"># a config that names a missing column, or a split with other values than</span>
+        <span class="c1"># train/test, stops the build here instead of reaching the published file</span>
+        <span class="n">validate_configs</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"configs"</span><span class="p">],</span> <span class="n">data</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
 
@@ -175,7 +178,7 @@
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">load_final_version</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataArray</span><span class="p">:</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">load_from_file</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data_final_folder</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="bp">cls</span><span class="o">.</span><span class="n">__get_name_from_classname</span><span class="p">()</span><span class="si">}</span><span class="s2">.h5"</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data_final_folder</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="bp">cls</span><span class="o">.</span><span class="n">__get_name_from_classname</span><span class="p">()</span><span class="si">}</span><span class="s2">.nc"</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">data</span></div>
 

@@ -77,7 +77,6 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sparse</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.model_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">train_test_split</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.preprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">LabelEncoder</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm.auto</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataArray</span>
@@ -103,20 +102,20 @@
         <span class="n">activity</span><span class="p">,</span> <span class="n">activity_count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"activity_name"</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">activity</span> <span class="o">=</span> <span class="n">activity</span><span class="p">[</span><span class="n">activity_count</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">]</span>
 
-        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">activity_name</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">activity</span><span class="p">),</span> <span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="c1"># as suggested by the authors, we discard all the 0s activities (transient activities)</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">activity_name</span> <span class="o">!=</span> <span class="s2">"transient"</span><span class="p">,</span> <span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="c1"># as suggested by the authors, the transient activity (0) is discarded.</span>
+        <span class="c1"># Selecting by position (not `where`) keeps the explicit NaNs.</span>
+        <span class="n">keep</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">activity_name</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">activity</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">activity_name</span> <span class="o">!=</span> <span class="s2">"transient"</span><span class="p">)</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">ts_id</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">keep</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()))</span>
 
         <span class="n">le</span> <span class="o">=</span> <span class="n">LabelEncoder</span><span class="p">()</span>
         <span class="n">y</span> <span class="o">=</span> <span class="n">le</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"activity_id"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
 
-        <span class="n">ts_id_train</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">train_test_split</span><span class="p">(</span>
-            <span class="n">data</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">],</span> <span class="n">y</span><span class="p">,</span> <span class="n">test_size</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">stratify</span><span class="o">=</span><span class="n">y</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">42</span>
-        <span class="p">)</span>
-        <span class="n">ts_id_train</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">ts_id_train</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
-        <span class="n">train_or_test</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="s2">"train"</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ts_id_train</span> <span class="k">else</span> <span class="s2">"test"</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
-        <span class="p">]</span>
+        <span class="c1"># split by subject: the test subjects are never seen in training. 106 and</span>
+        <span class="c1"># 108 are the pair that leaves at least two test series for each of the 16</span>
+        <span class="c1"># activities (playing_soccer was recorded for subjects 108 and 109 only).</span>
+        <span class="c1"># data-v1 split the series at random, so every subject was on both sides.</span>
+        <span class="n">subjects</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"subject_id"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">]</span>  <span class="c1"># "P106" -&gt; "106"</span>
+        <span class="n">train_or_test</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"test"</span> <span class="k">if</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">TEST_SUBJECTS</span> <span class="k">else</span> <span class="s2">"train"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">subjects</span><span class="p">]</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">assign_coords</span><span class="p">(</span>
             <span class="n">split_default</span><span class="o">=</span><span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="n">train_or_test</span><span class="p">),</span> <span class="n">class_default</span><span class="o">=</span><span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
         <span class="p">)</span>
@@ -124,6 +123,8 @@
         <span class="k">return</span> <span class="n">data</span></div>
 
 
+
+<span class="n">TEST_SUBJECTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"106"</span><span class="p">,</span> <span class="s2">"108"</span><span class="p">}</span>
 
 <span class="n">activity_names</span> <span class="o">=</span> <span class="p">{</span>
     <span class="mi">0</span><span class="p">:</span> <span class="s2">"transient"</span><span class="p">,</span>
@@ -179,8 +180,19 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_pamap</span><span class="p">(</span><span class="n">filenames</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Long-format DataFrames of the PAMAP2 files, a few signals at a time.</span>
+
+<span class="sd">    A series is a stretch of rows with the same activity in one file. Transient</span>
+<span class="sd">    rows (activity 0) are not read: the authors say to discard them.</span>
+
+<span class="sd">    Missing values: the IMUs sample at 100 Hz, so a NaN is a value that was</span>
+<span class="sd">    expected and lost (a sensor dropping out): it is kept as an explicit NaN.</span>
+<span class="sd">    The heart rate is sampled at about 9 Hz: a NaN means "not sampled at this</span>
+<span class="sd">    instant" and no cell is stored.</span>
+<span class="sd">    """</span>
     <span class="n">count</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
-    <span class="n">last_values</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">signals</span> <span class="o">=</span> <span class="n">get_column_names</span><span class="p">()[</span><span class="mi">2</span><span class="p">:]</span>
+    <span class="n">id_vars</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="s2">"timestamp_s"</span><span class="p">,</span> <span class="s2">"activity_id"</span><span class="p">,</span> <span class="s2">"activity_name"</span><span class="p">,</span> <span class="s2">"subject_id"</span><span class="p">]</span>
     <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span>
         <span class="n">filenames</span><span class="p">,</span>
         <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">verbose</span><span class="p">,</span>
@@ -191,48 +203,42 @@
         <span class="n">subject_id</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="o">-</span><span class="mi">2</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">file</span><span class="p">[:</span><span class="o">-</span><span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"subject"</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
         <span class="n">df_subject</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span>
-            <span class="n">file</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="n">get_column_names</span><span class="p">()</span>
+            <span class="n">file</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="n">get_column_names</span><span class="p">()</span>
         <span class="p">)</span>
-        <span class="n">df_subject</span><span class="p">[</span><span class="s2">"activity_name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df_subject</span><span class="o">.</span><span class="n">activity_id</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
-            <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">activity_names</span><span class="p">[</span><span class="n">x</span><span class="p">]</span>
+        <span class="n">df_subject</span><span class="p">[</span><span class="s2">"activity_name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df_subject</span><span class="o">.</span><span class="n">activity_id</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">map</span><span class="p">(</span>
+            <span class="n">activity_names</span>
         <span class="p">)</span>
         <span class="n">df_subject</span><span class="p">[</span><span class="s2">"subject_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">subject_id</span>
 
-        <span class="n">ts_ids</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span>
-            <span class="n">df_subject</span><span class="p">[[</span><span class="s2">"activity_id"</span><span class="p">,</span> <span class="s2">"subject_id"</span><span class="p">]]</span><span class="o">.</span><span class="n">itertuples</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-            <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">verbose</span><span class="p">,</span>
-            <span class="n">total</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">df_subject</span><span class="p">),</span>
-            <span class="n">desc</span><span class="o">=</span><span class="s2">"partitioning the data"</span><span class="p">,</span>
-            <span class="n">position</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-            <span class="n">leave</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-        <span class="p">):</span>
-            <span class="k">if</span> <span class="n">row</span> <span class="o">!=</span> <span class="n">last_values</span><span class="p">:</span>
-                <span class="n">last_values</span> <span class="o">=</span> <span class="n">row</span>
-                <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
-            <span class="n">ts_ids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
-        <span class="n">df_subject</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts_ids</span>
+        <span class="c1"># a new series starts at each file and whenever the activity changes</span>
+        <span class="n">new_series</span> <span class="o">=</span> <span class="n">df_subject</span><span class="o">.</span><span class="n">activity_id</span><span class="o">.</span><span class="n">ne</span><span class="p">(</span><span class="n">df_subject</span><span class="o">.</span><span class="n">activity_id</span><span class="o">.</span><span class="n">shift</span><span class="p">())</span>
+        <span class="n">df_subject</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">count</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">new_series</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">df_subject</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
 
-        <span class="n">melted_df_subject</span> <span class="o">=</span> <span class="n">df_subject</span><span class="o">.</span><span class="n">melt</span><span class="p">(</span>
-            <span class="n">id_vars</span><span class="o">=</span><span class="p">[</span>
-                <span class="s2">"ts_id"</span><span class="p">,</span>
-                <span class="s2">"timestamp_s"</span><span class="p">,</span>
-                <span class="s2">"activity_id"</span><span class="p">,</span>
-                <span class="s2">"activity_name"</span><span class="p">,</span>
-                <span class="s2">"subject_id"</span><span class="p">,</span>
-            <span class="p">],</span>
-            <span class="n">value_vars</span><span class="o">=</span><span class="n">get_column_names</span><span class="p">()[</span><span class="mi">1</span><span class="p">:],</span>
-        <span class="p">)</span>
+        <span class="n">df_subject</span> <span class="o">=</span> <span class="n">df_subject</span><span class="p">[</span><span class="n">df_subject</span><span class="o">.</span><span class="n">activity_id</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">signals</span><span class="p">),</span> <span class="n">_SIGNALS_PER_FRAME</span><span class="p">):</span>
+            <span class="n">melted</span> <span class="o">=</span> <span class="n">df_subject</span><span class="o">.</span><span class="n">melt</span><span class="p">(</span>
+                <span class="n">id_vars</span><span class="o">=</span><span class="n">id_vars</span><span class="p">,</span>
+                <span class="n">value_vars</span><span class="o">=</span><span class="n">signals</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">_SIGNALS_PER_FRAME</span><span class="p">],</span>
+            <span class="p">)</span>
+            <span class="n">not_sampled</span> <span class="o">=</span> <span class="p">(</span><span class="n">melted</span><span class="p">[</span><span class="s2">"variable"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"heart_rate"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">melted</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span>
+            <span class="k">yield</span> <span class="n">melted</span><span class="p">[</span><span class="o">~</span><span class="n">not_sampled</span><span class="p">]</span>
 
-        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">melted_df_subject</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s2">"records"</span><span class="p">):</span>
-            <span class="k">yield</span> <span class="n">row</span>
+
+<span class="n">_SIGNALS_PER_FRAME</span> <span class="o">=</span> <span class="mi">13</span>
 
 
 <div class="viewcode-block" id="read_pamap">
 <a class="viewcode-back" href="../../../api/_autosummary/pyrregular.datasets.pamap2.html#pyrregular.datasets.pamap2.read_pamap">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">read_pamap</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_pamap</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">filenames</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">filenames</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># sorted, so the numbering of the series does not depend on the machine</span>
+        <span class="c1"># (data-v1 used the order of the file system)</span>
+        <span class="n">filenames</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">data_original_folder</span><span class="p">())</span> <span class="o">+</span> <span class="s2">"/pamap2/PAMAP2_Dataset/*/*.dat"</span><span class="p">)</span>
+        <span class="p">)</span>
     <span class="k">return</span> <span class="n">read_csv</span><span class="p">(</span>
-        <span class="n">filenames</span><span class="o">=</span><span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">data_original_folder</span><span class="p">())</span> <span class="o">+</span> <span class="s2">"/PAMAP2/*/*.dat"</span><span class="p">),</span>
+        <span class="n">filenames</span><span class="o">=</span><span class="n">filenames</span><span class="p">,</span>
         <span class="n">ts_id</span><span class="o">=</span><span class="s2">"ts_id"</span><span class="p">,</span>
         <span class="n">time_id</span><span class="o">=</span><span class="s2">"timestamp_s"</span><span class="p">,</span>
         <span class="n">signal_id</span><span class="o">=</span><span class="s2">"variable"</span><span class="p">,</span>
@@ -244,6 +250,7 @@
         <span class="p">},</span>
         <span class="n">reader_fun</span><span class="o">=</span><span class="n">_read_pamap</span><span class="p">,</span>
         <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
+        <span class="n">keep_missing</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 

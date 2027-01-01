@@ -21,7 +21,7 @@
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="pyrregular.uea_ucr_datasets" href="pyrregular.uea_ucr_datasets.html" />
+    <link rel="next" title="pyrregular.task_configs" href="pyrregular.task_configs.html" />
     <link rel="prev" title="pyrregular.reader_interface" href="pyrregular.reader_interface.html" /> 
 </head>
 
@@ -53,20 +53,25 @@
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">pyrregular.repository</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.repository.download_dataset_from_huggingface"><code class="docutils literal notranslate"><span class="pre">download_dataset_from_huggingface()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.repository.get_repository"><code class="docutils literal notranslate"><span class="pre">get_repository()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.repository.load_dataset_from_file"><code class="docutils literal notranslate"><span class="pre">load_dataset_from_file()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.repository.load_dataset_from_huggingface"><code class="docutils literal notranslate"><span class="pre">load_dataset_from_huggingface()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.repository.load_dataset_from_huggingface_via_xarray"><code class="docutils literal notranslate"><span class="pre">load_dataset_from_huggingface_via_xarray()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
 </ul>
@@ -109,41 +114,54 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.repository.download_dataset_from_huggingface" title="pyrregular.repository.download_dataset_from_huggingface"><code class="xref py py-obj docutils literal notranslate"><span class="pre">download_dataset_from_huggingface</span></code></a>(name[, ...])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.repository.load_dataset_from_file" title="pyrregular.repository.load_dataset_from_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset_from_file</span></code></a>(name[, api_token])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.repository.get_repository" title="pyrregular.repository.get_repository"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_repository</span></code></a>([data_version])</p></td>
+<td><p>The download repository of a data version (<code class="docutils literal notranslate"><span class="pre">None</span></code>: the default).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.repository.load_dataset_from_file" title="pyrregular.repository.load_dataset_from_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset_from_file</span></code></a>(name[, api_token, ...])</p></td>
+<td><p>Download a dataset (if needed) and return the path of its file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.repository.load_dataset_from_huggingface" title="pyrregular.repository.load_dataset_from_huggingface"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset_from_huggingface</span></code></a>(name[, ...])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.repository.load_dataset_from_huggingface" title="pyrregular.repository.load_dataset_from_huggingface"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset_from_huggingface</span></code></a>(name[, api_token])</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.repository.load_dataset_from_huggingface_via_xarray" title="pyrregular.repository.load_dataset_from_huggingface_via_xarray"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset_from_huggingface_via_xarray</span></code></a>(name)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.repository.load_dataset_from_huggingface_via_xarray" title="pyrregular.repository.load_dataset_from_huggingface_via_xarray"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset_from_huggingface_via_xarray</span></code></a>(name)</p></td>
 <td><p>Load a dataset from the online repository.</p></td>
 </tr>
 </tbody>
 </table>
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.repository.download_dataset_from_huggingface">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">download_dataset_from_huggingface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progressbar</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#download_dataset_from_huggingface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.download_dataset_from_huggingface" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">download_dataset_from_huggingface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progressbar</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#download_dataset_from_huggingface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.download_dataset_from_huggingface" title="Link to this definition"></a></dt>
 <dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.repository.get_repository">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">get_repository</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#get_repository"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.get_repository" title="Link to this definition"></a></dt>
+<dd><p>The download repository of a data version (<code class="docutils literal notranslate"><span class="pre">None</span></code>: the default).</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.repository.load_dataset_from_file">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">load_dataset_from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#load_dataset_from_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.load_dataset_from_file" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">load_dataset_from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#load_dataset_from_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.load_dataset_from_file" title="Link to this definition"></a></dt>
+<dd><p>Download a dataset (if needed) and return the path of its file.</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.repository.load_dataset_from_huggingface">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">load_dataset_from_huggingface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#load_dataset_from_huggingface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.load_dataset_from_huggingface" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">load_dataset_from_huggingface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/repository.html#load_dataset_from_huggingface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.load_dataset_from_huggingface" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.repository.load_dataset_from_huggingface_via_xarray">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">load_dataset_from_huggingface_via_xarray</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dataset</span></span></span><a class="reference internal" href="../../_modules/pyrregular/repository.html#load_dataset_from_huggingface_via_xarray"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.load_dataset_from_huggingface_via_xarray" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.repository.</span></span><span class="sig-name descname"><span class="pre">load_dataset_from_huggingface_via_xarray</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dataset</span></span></span><a class="reference internal" href="../../_modules/pyrregular/repository.html#load_dataset_from_huggingface_via_xarray"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.repository.load_dataset_from_huggingface_via_xarray" title="Link to this definition"></a></dt>
 <dd><p>Load a dataset from the online repository.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>name</strong> (<em>str</em>) – The name of the dataset to load.</p></li>
+<li><p><strong>name</strong> (<em>str</em>) – The name of the dataset, for example “Garment”. An
+extension (“.h5”, “.nc”) is accepted and ignored.</p></li>
 <li><p><strong>api_token</strong> (<em>Optional</em><em>[</em><em>str</em><em>]</em>) – The API token to use for authentication.</p></li>
+<li><p><strong>data_version</strong> (<em>Optional</em><em>[</em><em>str</em><em>]</em>) – The data version, for example “data-v1”.
+By default, the latest version known to the installed release.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -162,7 +180,7 @@
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="pyrregular.reader_interface.html" class="btn btn-neutral float-left" title="pyrregular.reader_interface" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="pyrregular.uea_ucr_datasets.html" class="btn btn-neutral float-right" title="pyrregular.uea_ucr_datasets" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="pyrregular.task_configs.html" class="btn btn-neutral float-right" title="pyrregular.task_configs" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

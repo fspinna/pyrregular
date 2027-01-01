@@ -1,0 +1,16 @@
+pyrregular.ragged
+=================
+
+.. automodule:: pyrregular.ragged
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      from_ragged
+      is_ragged_file
+      load_netcdf
+      save_netcdf
+      to_ragged
+   

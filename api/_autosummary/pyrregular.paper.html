@@ -1,0 +1,240 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.paper &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/api/_autosummary/pyrregular.paper.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="pyrregular.ragged" href="pyrregular.ragged.html" />
+    <link rel="prev" title="pyrregular.models.transformer_time" href="pyrregular.models.transformer_time.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="pyrregular.html">pyrregular</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.accessor.html">pyrregular.accessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">pyrregular.paper</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.conversion"><code class="docutils literal notranslate"><span class="pre">conversion()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.get_model"><code class="docutils literal notranslate"><span class="pre">get_model()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.list_datasets"><code class="docutils literal notranslate"><span class="pre">list_datasets()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.list_models"><code class="docutils literal notranslate"><span class="pre">list_models()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.load_dataset"><code class="docutils literal notranslate"><span class="pre">load_dataset()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.paper.results"><code class="docutils literal notranslate"><span class="pre">results()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">API Reference</a></li>
+          <li class="breadcrumb-item"><a href="pyrregular.html">pyrregular</a></li>
+      <li class="breadcrumb-item active">pyrregular.paper</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/_autosummary/pyrregular.paper.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-pyrregular.paper">
+<span id="pyrregular-paper"></span><h1>pyrregular.paper<a class="headerlink" href="#module-pyrregular.paper" title="Link to this heading"></a></h1>
+<p>The benchmark of the pyrregular paper, as it was run.</p>
+<p>The paper (ICLR 2026) evaluates 12 classifiers on 34 datasets. Everything here
+is pinned to that setting, whatever the defaults of the installed release:</p>
+<ul>
+<li><p>the data are those of <code class="docutils literal notranslate"><span class="pre">data-v1</span></code> (later data versions fix and change some
+datasets, their names and their splits);</p></li>
+<li><p>the names are those of the paper’s tables (<code class="docutils literal notranslate"><span class="pre">Mimic3</span></code>, <code class="docutils literal notranslate"><span class="pre">Taxi</span></code>);</p></li>
+<li><p>each model gets the input it got in the paper: the values only, or, for
+NCDE, the values plus the normalised time as the last channel;</p></li>
+<li><p>the train/test split is the one stored in the dataset.</p>
+<blockquote>
+<div><p>from pyrregular import paper</p>
+<p>X_train, y_train, X_test, y_test = paper.load(“Garment”, model=”ROCKET”)
+model = paper.get_model(“ROCKET”).fit(X_train, y_train)
+model.score(X_test, y_test)
+paper.results(“accuracy”).loc[“Garment”, “ROCKET”]</p>
+</div></blockquote>
+</li>
+</ul>
+<p>The numbers of the paper also depend on the versions of the model libraries,
+which changed during the experiments: expect small differences.</p>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.paper.conversion" title="pyrregular.paper.conversion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">conversion</span></code></a>([model])</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">to_dense</span></code> keyword arguments a model was given in the paper.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.paper.get_model" title="pyrregular.paper.get_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_model</span></code></a>(name)</p></td>
+<td><p>An unfitted copy of a paper model's pipeline (imports its library).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.paper.list_datasets" title="pyrregular.paper.list_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_datasets</span></code></a>()</p></td>
+<td><p>The 34 datasets of the paper, with the names of its tables.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.paper.list_models" title="pyrregular.paper.list_models"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_models</span></code></a>()</p></td>
+<td><p>The 12 models of the paper, with the names of its tables.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.paper.load" title="pyrregular.paper.load"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load</span></code></a>(name[, model, api_token])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">X_train,</span> <span class="pre">y_train,</span> <span class="pre">X_test,</span> <span class="pre">y_test</span></code> of a paper dataset, as in the paper.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.paper.load_dataset" title="pyrregular.paper.load_dataset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dataset</span></code></a>(name[, api_token])</p></td>
+<td><p>A paper dataset, from <code class="docutils literal notranslate"><span class="pre">data-v1</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.paper.results" title="pyrregular.paper.results"><code class="xref py py-obj docutils literal notranslate"><span class="pre">results</span></code></a>([metric, statistic])</p></td>
+<td><p>A result table of the paper: one row per dataset, one column per model.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.conversion">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">conversion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#conversion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.conversion" title="Link to this definition"></a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">to_dense</span></code> keyword arguments a model was given in the paper.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.get_model">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">get_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#get_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.get_model" title="Link to this definition"></a></dt>
+<dd><p>An unfitted copy of a paper model’s pipeline (imports its library).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.list_datasets">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">list_datasets</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#list_datasets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.list_datasets" title="Link to this definition"></a></dt>
+<dd><p>The 34 datasets of the paper, with the names of its tables.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.list_models">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">list_models</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#list_models"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.list_models" title="Link to this definition"></a></dt>
+<dd><p>The 12 models of the paper, with the names of its tables.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.load">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.load" title="Link to this definition"></a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">X_train,</span> <span class="pre">y_train,</span> <span class="pre">X_test,</span> <span class="pre">y_test</span></code> of a paper dataset, as in the paper.</p>
+<p>model: the paper model the arrays are for (see <code class="docutils literal notranslate"><span class="pre">list_models</span></code>); it decides
+whether the time is added as the last channel. <code class="docutils literal notranslate"><span class="pre">None</span></code>: the values only,
+which is what every model but NCDE was given.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.load_dataset">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">load_dataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#load_dataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.load_dataset" title="Link to this definition"></a></dt>
+<dd><p>A paper dataset, from <code class="docutils literal notranslate"><span class="pre">data-v1</span></code>. Today’s name of a renamed dataset is
+accepted too (<code class="docutils literal notranslate"><span class="pre">Mimic3Demo</span></code> loads <code class="docutils literal notranslate"><span class="pre">Mimic3</span></code>).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.paper.results">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.paper.</span></span><span class="sig-name descname"><span class="pre">results</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">metric</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'accuracy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">statistic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/paper.html#results"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.paper.results" title="Link to this definition"></a></dt>
+<dd><p>A result table of the paper: one row per dataset, one column per model.</p>
+<p>metric: one of <code class="docutils literal notranslate"><span class="pre">METRICS</span></code>. statistic: “mean” or “std” over the runs.</p>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pyrregular.models.transformer_time.html" class="btn btn-neutral float-left" title="pyrregular.models.transformer_time" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="pyrregular.ragged.html" class="btn btn-neutral float-right" title="pyrregular.ragged" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

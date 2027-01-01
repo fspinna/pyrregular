@@ -1,0 +1,19 @@
+pyrregular.models.transformer\_time
+===================================
+
+.. automodule:: pyrregular.models.transformer_time
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      transformer_time_pipeline
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      TimeTransformer
+      TransformerTimeClassifier
+   

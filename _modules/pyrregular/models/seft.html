@@ -1,0 +1,348 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.models.seft &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/_modules/pyrregular/models/seft.html" />
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/index.html">API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../models.html">pyrregular.models</a></li>
+      <li class="breadcrumb-item active">pyrregular.models.seft</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pyrregular.models.seft</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""SeFT: Set Functions for Time Series (SeFT-Attn).</span>
+
+<span class="sd">Horn, M., Moor, M., Bock, C., Rieck, B., &amp; Borgwardt, K. (2020). Set Functions</span>
+<span class="sd">for Time Series. ICML 2020.</span>
+
+<span class="sd">Each observed value is one element of a set: (time encoding, value, one-hot of</span>
+<span class="sd">its signal). Missing values are not elements, so nothing is imputed or aligned.</span>
+<span class="sd">A network phi encodes every element; attention with a learned query per head,</span>
+<span class="sd">whose keys see the element and a summary of the whole set, weighs the elements;</span>
+<span class="sd">the weighted sums of the heads go through a network rho to the classes. It uses</span>
+<span class="sd">the real timestamps: give it ``X, _ = da.irr.to_dense(concatenate_time=True)``.</span>
+
+<span class="sd">This is a PyTorch reimplementation following the authors' TensorFlow code,</span>
+<span class="sd">https://github.com/BorgwardtLab/Set_Functions_for_Time_Series</span>
+<span class="sd">(seft/models/deep_set_attention.py, BSD-3-Clause, copyright 2020 Max Horn), with</span>
+<span class="sd">its default hyperparameters. Differences: there is no demographics element</span>
+<span class="sd">(to_dense gives no static features); the set is kept padded with a mask instead</span>
+<span class="sd">of being flattened into segments; times, scaled to [0, 1] on the training data</span>
+<span class="sd">by TimeAwareTorchClassifier, are multiplied by ``max_timescale`` before the</span>
+<span class="sd">positional encoding, so that the slowest timescale spans the training duration.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nn</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.models._torch_base</span><span class="w"> </span><span class="kn">import</span> <span class="n">TimeAwareTorchClassifier</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mlp</span><span class="p">(</span><span class="n">d_in</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">n_layers</span><span class="p">,</span> <span class="n">d_out</span><span class="p">,</span> <span class="n">dropout</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""n_layers x (Linear(width), ReLU, Dropout) then Linear(d_out), ReLU."""</span>
+    <span class="n">layers</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">d_in</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_layers</span><span class="p">):</span>
+        <span class="n">layers</span> <span class="o">+=</span> <span class="p">[</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">width</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="n">dropout</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="n">dropout</span><span class="p">))</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">width</span>
+    <span class="n">layers</span> <span class="o">+=</span> <span class="p">[</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">d_out</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span><span class="o">*</span><span class="n">layers</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="SeFTAttention">
+<a class="viewcode-back" href="../../../api/_autosummary/pyrregular.models.seft.html#pyrregular.models.seft.SeFTAttention">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SeFTAttention</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""SeFT-Attn on a padded set of observations.</span>
+
+<span class="sd">    ``x``: (batch, n_steps, 2 * input_dim), values then observation mask.</span>
+<span class="sd">    ``t``: (batch, n_steps), times scaled to about [0, 1].</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">input_dim</span><span class="p">,</span>
+        <span class="n">n_classes</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="n">n_phi_layers</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">phi_width</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+        <span class="n">phi_dropout</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">n_psi_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="n">psi_width</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+        <span class="n">psi_latent_width</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+        <span class="n">dot_prod_dim</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+        <span class="n">n_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+        <span class="n">attn_dropout</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+        <span class="n">latent_width</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+        <span class="n">n_rho_layers</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">rho_width</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+        <span class="n">rho_dropout</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">max_timescale</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span>
+        <span class="n">n_positional_dims</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">input_dim</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_heads</span> <span class="o">=</span> <span class="n">n_heads</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dot_prod_dim</span> <span class="o">=</span> <span class="n">dot_prod_dim</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">attn_dropout</span> <span class="o">=</span> <span class="n">attn_dropout</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_timescale</span> <span class="o">=</span> <span class="n">max_timescale</span>
+        <span class="n">n_timescales</span> <span class="o">=</span> <span class="n">n_positional_dims</span> <span class="o">//</span> <span class="mi">2</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">register_buffer</span><span class="p">(</span>
+            <span class="s2">"timescales"</span><span class="p">,</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span>
+                <span class="n">max_timescale</span> <span class="o">**</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n_timescales</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">register_buffer</span><span class="p">(</span><span class="s2">"onehot"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">input_dim</span><span class="p">))</span>
+        <span class="n">d_in</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">n_timescales</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">input_dim</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">phi</span> <span class="o">=</span> <span class="n">_mlp</span><span class="p">(</span><span class="n">d_in</span><span class="p">,</span> <span class="n">phi_width</span><span class="p">,</span> <span class="n">n_phi_layers</span><span class="p">,</span> <span class="n">latent_width</span><span class="p">,</span> <span class="n">phi_dropout</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">psi</span> <span class="o">=</span> <span class="n">_mlp</span><span class="p">(</span><span class="n">d_in</span><span class="p">,</span> <span class="n">psi_width</span><span class="p">,</span> <span class="n">n_psi_layers</span><span class="p">,</span> <span class="n">psi_latent_width</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rho_attn</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span>
+            <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">psi_latent_width</span><span class="p">,</span> <span class="n">psi_latent_width</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">W_k</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span>
+            <span class="n">d_in</span> <span class="o">+</span> <span class="n">psi_latent_width</span><span class="p">,</span> <span class="n">n_heads</span> <span class="o">*</span> <span class="n">dot_prod_dim</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">W_q</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_heads</span><span class="p">,</span> <span class="n">dot_prod_dim</span><span class="p">))</span>
+        <span class="n">rho</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="n">n_heads</span> <span class="o">*</span> <span class="n">latent_width</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_rho_layers</span><span class="p">):</span>
+            <span class="n">rho</span> <span class="o">+=</span> <span class="p">[</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">rho_width</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">()]</span>
+            <span class="k">if</span> <span class="n">rho_dropout</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">rho</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="n">rho_dropout</span><span class="p">))</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="n">rho_width</span>
+        <span class="n">rho</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">n_classes</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rho</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span><span class="o">*</span><span class="n">rho</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">modules</span><span class="p">():</span>  <span class="c1"># he_uniform, zero bias, as the original</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">):</span>
+                <span class="n">nn</span><span class="o">.</span><span class="n">init</span><span class="o">.</span><span class="n">kaiming_uniform_</span><span class="p">(</span><span class="n">module</span><span class="o">.</span><span class="n">weight</span><span class="p">,</span> <span class="n">nonlinearity</span><span class="o">=</span><span class="s2">"relu"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">module</span><span class="o">.</span><span class="n">bias</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">nn</span><span class="o">.</span><span class="n">init</span><span class="o">.</span><span class="n">zeros_</span><span class="p">(</span><span class="n">module</span><span class="o">.</span><span class="n">bias</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_elements</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Every (time step, signal) cell as a set element, and the mask."""</span>
+        <span class="n">b</span><span class="p">,</span> <span class="n">n_steps</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span>
+        <span class="n">values</span><span class="p">,</span> <span class="n">mask</span> <span class="o">=</span> <span class="n">x</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">],</span> <span class="n">x</span><span class="p">[:,</span> <span class="p">:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="p">:]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+        <span class="n">scaled</span> <span class="o">=</span> <span class="p">(</span><span class="n">t</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_timescale</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">timescales</span>
+        <span class="n">pe</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">torch</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">scaled</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">scaled</span><span class="p">)],</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># (b, T, P)</span>
+        <span class="n">pe</span> <span class="o">=</span> <span class="n">pe</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">onehot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">onehot</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">n_steps</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">elements</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">pe</span><span class="p">,</span> <span class="n">values</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">onehot</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">elements</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">n_steps</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">mask</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+<div class="viewcode-block" id="SeFTAttention.forward">
+<a class="viewcode-back" href="../../../api/_autosummary/pyrregular.models.seft.html#pyrregular.models.seft.SeFTAttention.forward">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
+        <span class="n">elements</span><span class="p">,</span> <span class="n">mask</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_elements</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>  <span class="c1"># (b, N, d_in), (b, N)</span>
+        <span class="n">weight</span> <span class="o">=</span> <span class="n">mask</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="n">weight</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+
+        <span class="n">enc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phi</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span>  <span class="c1"># (b, N, latent)</span>
+        <span class="n">summary</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">psi</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span> <span class="o">*</span> <span class="n">weight</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">count</span>  <span class="c1"># set mean</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rho_attn</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">mask</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">W_k</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">elements</span><span class="p">,</span> <span class="n">context</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="n">keys</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">*</span><span class="n">keys</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_heads</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dot_prod_dim</span><span class="p">)</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"bnhd,hd-&gt;bnh"</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">W_q</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dot_prod_dim</span>
+        <span class="p">)</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">mask</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="o">-</span><span class="mf">1e9</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">training</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">attn_dropout</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">drop</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">rand_like</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">attn_dropout</span>
+            <span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span> <span class="o">-</span> <span class="mf">1e9</span> <span class="o">*</span> <span class="n">drop</span>
+        <span class="n">attn</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">weight</span>  <span class="c1"># padding gets no weight</span>
+        <span class="n">heads</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"bnh,bnl-&gt;bhl"</span><span class="p">,</span> <span class="n">attn</span><span class="p">,</span> <span class="n">enc</span><span class="p">)</span>  <span class="c1"># weighted sum per head</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">rho</span><span class="p">(</span><span class="n">heads</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">heads</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="SeFTClassifier">
+<a class="viewcode-back" href="../../../api/_autosummary/pyrregular.models.seft.html#pyrregular.models.seft.SeFTClassifier">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SeFTClassifier</span><span class="p">(</span><span class="n">TimeAwareTorchClassifier</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""SeFT-Attn with the scikit-learn API (see TimeAwareTorchClassifier).</span>
+
+<span class="sd">    The network uses the defaults of the authors' code; training uses the same</span>
+<span class="sd">    defaults as pyrregular's other neural models (batch size 32, up to 1000</span>
+<span class="sd">    epochs, early stopping with patience 50, best epoch restored, Adam lr 1e-3).</span>
+<span class="sd">    Not tuned per dataset.</span>
+<span class="sd">    """</span>
+
+    <span class="n">_module_class</span> <span class="o">=</span> <span class="n">SeFTAttention</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">n_phi_layers</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">phi_width</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+        <span class="n">phi_dropout</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">n_psi_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="n">psi_width</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>
+        <span class="n">psi_latent_width</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+        <span class="n">dot_prod_dim</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+        <span class="n">n_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+        <span class="n">attn_dropout</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+        <span class="n">latent_width</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+        <span class="n">n_rho_layers</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">rho_width</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+        <span class="n">rho_dropout</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">max_timescale</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span>
+        <span class="n">n_positional_dims</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+        <span class="n">max_epochs</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
+        <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
+        <span class="n">batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+        <span class="n">patience</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+        <span class="n">val_size</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span>
+        <span class="n">relative_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">device</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">,</span>
+        <span class="n">random_state</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="n">max_epochs</span><span class="o">=</span><span class="n">max_epochs</span><span class="p">,</span>
+            <span class="n">lr</span><span class="o">=</span><span class="n">lr</span><span class="p">,</span>
+            <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+            <span class="n">patience</span><span class="o">=</span><span class="n">patience</span><span class="p">,</span>
+            <span class="n">val_size</span><span class="o">=</span><span class="n">val_size</span><span class="p">,</span>
+            <span class="n">relative_time</span><span class="o">=</span><span class="n">relative_time</span><span class="p">,</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
+            <span class="n">random_state</span><span class="o">=</span><span class="n">random_state</span><span class="p">,</span>
+            <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_phi_layers</span> <span class="o">=</span> <span class="n">n_phi_layers</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phi_width</span> <span class="o">=</span> <span class="n">phi_width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phi_dropout</span> <span class="o">=</span> <span class="n">phi_dropout</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_psi_layers</span> <span class="o">=</span> <span class="n">n_psi_layers</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">psi_width</span> <span class="o">=</span> <span class="n">psi_width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">psi_latent_width</span> <span class="o">=</span> <span class="n">psi_latent_width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dot_prod_dim</span> <span class="o">=</span> <span class="n">dot_prod_dim</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_heads</span> <span class="o">=</span> <span class="n">n_heads</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">attn_dropout</span> <span class="o">=</span> <span class="n">attn_dropout</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">latent_width</span> <span class="o">=</span> <span class="n">latent_width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_rho_layers</span> <span class="o">=</span> <span class="n">n_rho_layers</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rho_width</span> <span class="o">=</span> <span class="n">rho_width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rho_dropout</span> <span class="o">=</span> <span class="n">rho_dropout</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_timescale</span> <span class="o">=</span> <span class="n">max_timescale</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_positional_dims</span> <span class="o">=</span> <span class="n">n_positional_dims</span>
+
+    <span class="n">_NETWORK_PARAMS</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"n_phi_layers"</span><span class="p">,</span>
+        <span class="s2">"phi_width"</span><span class="p">,</span>
+        <span class="s2">"phi_dropout"</span><span class="p">,</span>
+        <span class="s2">"n_psi_layers"</span><span class="p">,</span>
+        <span class="s2">"psi_width"</span><span class="p">,</span>
+        <span class="s2">"psi_latent_width"</span><span class="p">,</span>
+        <span class="s2">"dot_prod_dim"</span><span class="p">,</span>
+        <span class="s2">"n_heads"</span><span class="p">,</span>
+        <span class="s2">"attn_dropout"</span><span class="p">,</span>
+        <span class="s2">"latent_width"</span><span class="p">,</span>
+        <span class="s2">"n_rho_layers"</span><span class="p">,</span>
+        <span class="s2">"rho_width"</span><span class="p">,</span>
+        <span class="s2">"rho_dropout"</span><span class="p">,</span>
+        <span class="s2">"max_timescale"</span><span class="p">,</span>
+        <span class="s2">"n_positional_dims"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_module_params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_NETWORK_PARAMS</span><span class="p">}</span></div>
+
+
+
+<span class="n">seft_pipeline</span> <span class="o">=</span> <span class="n">SeFTClassifier</span><span class="p">()</span>
+<span class="sd">"""This pipeline applies SeFT-Attn. It needs the times: give it</span>
+<span class="sd">``to_dense(concatenate_time=True)``."""</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

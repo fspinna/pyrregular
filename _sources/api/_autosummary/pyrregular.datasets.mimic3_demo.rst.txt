@@ -1,0 +1,18 @@
+pyrregular.datasets.mimic3\_demo
+================================
+
+.. automodule:: pyrregular.datasets.mimic3_demo
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      read_mimic3
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Mimic3Demo
+   

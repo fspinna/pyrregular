@@ -72,7 +72,9 @@
            <div itemprop="articleBody">
              
   <h1>Source code for pyrregular.accessor</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sparse</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
@@ -116,6 +118,95 @@
             <span class="p">}</span>
         <span class="p">)</span>
 
+<div class="viewcode-block" id="IrregularAccessor.sel">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.accessor.html#pyrregular.accessor.IrregularAccessor.sel">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">indexers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">indexers_kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Select by label, like ``DataArray.sel``, and drop the timestamps where</span>
+<span class="sd">        the selection has no value, like ``.irr[...]``.</span>
+
+<span class="sd">        Same result as ``da.sel(...).irr[:]``, in one step and without sparse</span>
+<span class="sd">        fancy indexing (slow on large arrays, and compiled on its first call).</span>
+<span class="sd">        Each indexer is a label, a list of labels or a label slice (e.g. a time</span>
+<span class="sd">        range ``slice("2020-01-01", "2020-02-01")``) on a dimension of the array.</span>
+<span class="sd">        A single label drops its dimension, as in ``DataArray.sel``.</span>
+<span class="sd">        """</span>
+        <span class="n">indexers</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="p">(</span><span class="n">indexers</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="o">**</span><span class="n">indexers_kwargs</span><span class="p">}</span>
+        <span class="n">positions</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">dim</span><span class="p">,</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">indexers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">dim</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dim</span><span class="si">!r}</span><span class="s2"> is not a dimension of the array; dimensions are "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+            <span class="n">positions</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span> <span class="o">=</span> <span class="n">_label_positions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">indexes</span><span class="p">[</span><span class="n">dim</span><span class="p">],</span> <span class="n">labels</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_isel</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_isel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">positions</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Positional selection on the COO coordinates with numpy (int, slice or</span>
+<span class="sd">        array of positions per dimension), then drop the empty timestamps."""</span>
+        <span class="n">arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">data</span>
+        <span class="n">coords</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">arr</span><span class="o">.</span><span class="n">coords</span><span class="p">,</span> <span class="n">arr</span><span class="o">.</span><span class="n">data</span>
+        <span class="n">keep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">arr</span><span class="o">.</span><span class="n">nnz</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">new_coords</span><span class="p">,</span> <span class="n">new_shape</span><span class="p">,</span> <span class="n">new_dims</span><span class="p">,</span> <span class="n">coord_index</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">dim</span><span class="p">,</span> <span class="n">axis</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">n</span> <span class="o">=</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span>
+            <span class="n">pos</span> <span class="o">=</span> <span class="n">positions</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="nb">slice</span><span class="p">):</span>
+                <span class="n">pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)[</span><span class="n">pos</span><span class="p">]</span>  <span class="c1"># positions of a slice are distinct</span>
+                <span class="k">if</span> <span class="n">pos</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="n">n</span><span class="p">:</span>  <span class="c1"># whole dimension: nothing to remap</span>
+                    <span class="n">new_coords</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">coords</span><span class="p">[</span><span class="n">axis</span><span class="p">])</span>
+                    <span class="n">new_shape</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+                    <span class="n">new_dims</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
+                    <span class="n">coord_index</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+                    <span class="k">continue</span>
+            <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>  <span class="c1"># a single position drops the dimension</span>
+                <span class="n">keep</span> <span class="o">&amp;=</span> <span class="n">coords</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">==</span> <span class="n">pos</span>
+                <span class="n">coord_index</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span><span class="o">.</span><span class="n">size</span> <span class="o">!=</span> <span class="n">pos</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+                    <span class="c1"># repeated labels: let xarray do it</span>
+                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">isel</span><span class="p">(</span><span class="n">positions</span><span class="p">)</span><span class="o">.</span><span class="n">irr</span><span class="p">[:]</span>
+            <span class="n">lookup</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+            <span class="n">lookup</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">pos</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+            <span class="n">mapped</span> <span class="o">=</span> <span class="n">lookup</span><span class="p">[</span><span class="n">coords</span><span class="p">[</span><span class="n">axis</span><span class="p">]]</span>
+            <span class="n">keep</span> <span class="o">&amp;=</span> <span class="n">mapped</span> <span class="o">&gt;=</span> <span class="mi">0</span>
+            <span class="n">new_coords</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapped</span><span class="p">)</span>
+            <span class="n">new_shape</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pos</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+            <span class="n">new_dims</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
+            <span class="n">coord_index</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span> <span class="o">=</span> <span class="n">pos</span>
+
+        <span class="n">new_coords</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">new_coords</span><span class="p">]</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">"time_id"</span> <span class="ow">in</span> <span class="n">new_dims</span> <span class="ow">and</span> <span class="n">new_shape</span><span class="p">[</span><span class="n">new_dims</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"time_id"</span><span class="p">)]</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="c1"># keep only the timestamps where the selection has at least one value</span>
+            <span class="c1"># (a single timestamp is kept as is, as in .irr[...])</span>
+            <span class="n">t</span> <span class="o">=</span> <span class="n">new_dims</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"time_id"</span><span class="p">)</span>
+            <span class="n">times</span><span class="p">,</span> <span class="n">new_coords</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">new_coords</span><span class="p">[</span><span class="n">t</span><span class="p">],</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">new_shape</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">times</span><span class="o">.</span><span class="n">size</span>
+            <span class="n">before</span> <span class="o">=</span> <span class="n">coord_index</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span>
+            <span class="n">coord_index</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">times</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="nb">slice</span><span class="p">)</span> <span class="k">else</span> <span class="n">before</span><span class="p">[</span><span class="n">times</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">COO</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">new_coords</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">new_dims</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+            <span class="n">data</span><span class="p">,</span>
+            <span class="n">shape</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">new_shape</span><span class="p">),</span>
+            <span class="n">fill_value</span><span class="o">=</span><span class="n">arr</span><span class="o">.</span><span class="n">fill_value</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+            <span class="n">out</span><span class="p">,</span>
+            <span class="n">dims</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">new_dims</span><span class="p">),</span>
+            <span class="n">coords</span><span class="o">=</span><span class="p">{</span>
+                <span class="n">name</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">isel</span><span class="p">({</span><span class="n">d</span><span class="p">:</span> <span class="n">coord_index</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">dims</span><span class="p">})</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">coords</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">},</span>
+            <span class="n">attrs</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">attrs</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+        <span class="p">)</span>
+
 <div class="viewcode-block" id="IrregularAccessor.get_task">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.accessor.html#pyrregular.accessor.IrregularAccessor.get_task">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="s2">"default"</span><span class="p">):</span>
@@ -129,12 +220,48 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">[</span><span class="n">task</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]]</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">[</span><span class="n">task</span><span class="p">[</span><span class="s2">"split"</span><span class="p">]]</span><span class="o">.</span><span class="n">data</span></div>
 
 
+<div class="viewcode-block" id="IrregularAccessor.get_static_features">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.accessor.html#pyrregular.accessor.IrregularAccessor.get_static_features">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_static_features</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="s2">"default"</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Per-series columns that are safe to use as features for a task.</span>
+
+<span class="sd">        A DataFrame with one row per series (index ``ts_id``) and one column per</span>
+<span class="sd">        per-series coordinate, without the task's target, the split columns and</span>
+<span class="sd">        the columns in the task's ``exclude_from_features`` (the target in another</span>
+<span class="sd">        form, or information that reveals it). The columns stay available as</span>
+<span class="sd">        coordinates of the array.</span>
+
+<span class="sd">        Files built before ``exclude_from_features`` existed (data-v1) carry no</span>
+<span class="sd">        such list: a warning says so, and only target and splits are removed.</span>
+<span class="sd">        """</span>
+        <span class="n">configs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"configs"</span><span class="p">]</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="n">configs</span><span class="p">[</span><span class="n">task</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">"exclude_from_features"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">config</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"the </span><span class="si">{</span><span class="n">task</span><span class="si">!r}</span><span class="s2"> task of this dataset has no exclude_from_features "</span>
+                <span class="s2">"list (the file predates it), so columns that give the target away "</span>
+                <span class="s2">"may be among the returned features: check them before use."</span><span class="p">,</span>
+                <span class="ne">UserWarning</span><span class="p">,</span>
+                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">excluded</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"exclude_from_features"</span><span class="p">,</span> <span class="p">[]))</span>
+        <span class="n">excluded</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">))</span>
+        <span class="n">excluded</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"split"</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">configs</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">coord</span><span class="o">.</span><span class="n">values</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">coord</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">coords</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">coord</span><span class="o">.</span><span class="n">dims</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,)</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"ts_id"</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">excluded</span>
+        <span class="p">}</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"ts_id"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="IrregularAccessor.reset_time_index">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.accessor.html#pyrregular.accessor.IrregularAccessor.reset_time_index">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">reset_time_index</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">normalize_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
@@ -159,11 +286,22 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">reset_time_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">normalize_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">return_mask</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Dense arrays ``X`` (values) and ``T`` (times), NaN where there is no value.</span>
+
+<span class="sd">        return_mask: if True, return ``X, T, observed, expected``: two boolean</span>
+<span class="sd">        arrays with the shape of ``X``. ``expected`` is True where the series has</span>
+<span class="sd">        a cell (a value, or an explicit NaN: a value that was expected but is</span>
+<span class="sd">        missing, see ``read_csv(keep_missing=True)``); ``observed`` is True where</span>
+<span class="sd">        it has a value. Both are False on padding. Without explicit NaNs they are</span>
+<span class="sd">        equal. With ``concatenate_time=True`` they also cover the time channels,</span>
+<span class="sd">        where both are True wherever the step exists (its time is not NaN).</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">reset_time_index</span><span class="p">:</span>
             <span class="n">X</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">reset_time_index</span><span class="p">(</span>
                 <span class="n">ts_level</span><span class="o">=</span><span class="n">ts_level</span><span class="p">,</span>
@@ -172,12 +310,40 @@
                 <span class="n">concatenate_time</span><span class="o">=</span><span class="n">concatenate_time</span><span class="p">,</span>
                 <span class="n">normalize_time</span><span class="o">=</span><span class="n">normalize_time</span><span class="p">,</span>
             <span class="p">)</span>
+            <span class="n">X</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">todense</span><span class="p">(),</span> <span class="n">T</span><span class="o">.</span><span class="n">todense</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># the global time axis is shared by all series: T is returned as is</span>
             <span class="k">if</span> <span class="n">concatenate_time</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"concatenate_time=True requires reset_time_index=True"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">todense</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">X</span><span class="o">.</span><span class="n">todense</span><span class="p">(),</span> <span class="n">T</span><span class="o">.</span><span class="n">todense</span><span class="p">()</span></div>
+            <span class="n">X</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">todense</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">return_mask</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">X</span><span class="p">,</span> <span class="n">T</span>
+
+        <span class="c1"># stored cells, laid out like the values of X</span>
+        <span class="n">arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="o">.</span><span class="n">data</span>
+        <span class="n">cells</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">COO</span><span class="p">(</span>
+            <span class="n">arr</span><span class="o">.</span><span class="n">coords</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">arr</span><span class="o">.</span><span class="n">nnz</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">reset_time_index</span><span class="p">:</span>
+            <span class="n">cells</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_reset_time_index</span><span class="p">(</span>
+                <span class="n">arr</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span>
+                <span class="n">time_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">ts_level</span><span class="o">=</span><span class="n">ts_level</span><span class="p">,</span>
+                <span class="n">ts_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">],</span>
+                <span class="n">signal_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">],</span>
+                <span class="n">time_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">],</span>
+                <span class="n">index_scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>  <span class="c1"># times are not used here</span>
+            <span class="p">)</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">cells</span><span class="o">.</span><span class="n">todense</span><span class="p">())</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dims</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">]</span>
+        <span class="c1"># the value channels of X (a view: with concatenate_time X also has times)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">X</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">),)</span> <span class="o">*</span> <span class="n">axis</span> <span class="o">+</span> <span class="p">(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">expected</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">axis</span><span class="p">]),)]</span>
+        <span class="n">observed</span> <span class="o">=</span> <span class="n">expected</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">concatenate_time</span><span class="p">:</span>
+            <span class="n">exists</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>  <span class="c1"># a step has a time exactly where it exists</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">expected</span><span class="p">,</span> <span class="n">exists</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span>
+            <span class="n">observed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">observed</span><span class="p">,</span> <span class="n">exists</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">X</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">observed</span><span class="p">,</span> <span class="n">expected</span></div>
 
 
 <div class="viewcode-block" id="IrregularAccessor.to_tslearn">
@@ -186,7 +352,7 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">reset_time_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="p">):</span>
@@ -206,7 +372,7 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">reset_time_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="p">):</span>
@@ -226,7 +392,7 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">reset_time_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="p">):</span>
@@ -246,7 +412,7 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">reset_time_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">dropna</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -274,7 +440,7 @@
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">reset_time_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+        <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">dropna</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -361,6 +527,18 @@
         <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="IrregularAccessor.to_netcdf">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.accessor.html#pyrregular.accessor.IrregularAccessor.to_netcdf">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_netcdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">complevel</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Write the dataset to a netCDF file in the ragged format: one row per</span>
+<span class="sd">        observation, readable with plain xarray (see ``pyrregular.ragged``).</span>
+<span class="sd">        ``load_from_file`` and ``xr.open_dataset(..., engine="pyrregular")`` read</span>
+<span class="sd">        it back as the same sparse DataArray."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.ragged</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_netcdf</span>
+
+        <span class="n">save_netcdf</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_da</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">complevel</span><span class="o">=</span><span class="n">complevel</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="IrregularAccessor.to_hdf5">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.accessor.html#pyrregular.accessor.IrregularAccessor.to_hdf5">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">to_hdf5</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="s2">"gzip"</span><span class="p">,</span> <span class="n">compression_opts</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
@@ -372,6 +550,26 @@
         <span class="p">)</span></div>
 </div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_label_positions</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">labels</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Positions in a pandas index of a label, a list of labels or a label slice."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="nb">slice</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">index</span><span class="o">.</span><span class="n">slice_indexer</span><span class="p">(</span><span class="n">labels</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">labels</span><span class="o">.</span><span class="n">stop</span><span class="p">,</span> <span class="n">labels</span><span class="o">.</span><span class="n">step</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">values</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">get_loc</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">labels</span><span class="si">!r}</span><span class="s2"> is not a unique label of </span><span class="si">{</span><span class="n">index</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pos</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">labels</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"M"</span> <span class="ow">or</span> <span class="n">index</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"M"</span><span class="p">:</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+    <span class="n">pos</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">get_indexer</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">pos</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not all values found in index </span><span class="si">{</span><span class="n">index</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pos</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_repeat</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">codes</span><span class="p">):</span>

@@ -1,0 +1,19 @@
+pyrregular.models.ipnet
+=======================
+
+.. automodule:: pyrregular.models.ipnet
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ipnet_pipeline
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      IPNet
+      IPNetClassifier
+   

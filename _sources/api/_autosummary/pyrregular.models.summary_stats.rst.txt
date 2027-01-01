@@ -1,0 +1,18 @@
+pyrregular.models.summary\_stats
+================================
+
+.. automodule:: pyrregular.models.summary_stats
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      summary_stats_rf_pipeline
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SummaryStatistics
+   

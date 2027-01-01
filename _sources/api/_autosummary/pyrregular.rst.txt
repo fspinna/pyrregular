@@ -14,13 +14,17 @@
    backend
    conversion_utils
    data_utils
+   data_versions
    dataset_card
    datasets
    describe
    dev
    io_utils
    models
+   paper
+   ragged
    reader_interface
    repository
+   task_configs
    uea_ucr_datasets
    wrappers

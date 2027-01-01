@@ -53,6 +53,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
@@ -64,9 +65,13 @@
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.aeon_borf.html">pyrregular.models.aeon_borf</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.borf.html">pyrregular.models.borf</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.brits.html">pyrregular.models.brits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.gru_simple.html">pyrregular.models.gru_simple</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.grud.html">pyrregular.models.grud</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.grud_time.html">pyrregular.models.grud_time</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ipnet.html">pyrregular.models.ipnet</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.knn.html">pyrregular.models.knn</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.lgbm.html">pyrregular.models.lgbm</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.mtand.html">pyrregular.models.mtand</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ncde.html">pyrregular.models.ncde</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.nodes.html">pyrregular.models.nodes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.raindrop.html">pyrregular.models.raindrop</a></li>
@@ -74,13 +79,20 @@
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.rifc.html">pyrregular.models.rifc</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.rocket.html">pyrregular.models.rocket</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.saits.html">pyrregular.models.saits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.sampling_stats.html">pyrregular.models.sampling_stats</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.seft.html">pyrregular.models.seft</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.summary_stats.html">pyrregular.models.summary_stats</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.svm.html">pyrregular.models.svm</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.timesnet.html">pyrregular.models.timesnet</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.models.torch_dataloader.html">pyrregular.models.torch_dataloader</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.transformer_time.html">pyrregular.models.transformer_time</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
 </ul>
@@ -153,14 +165,26 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.brits.html#module-pyrregular.models.brits" title="pyrregular.models.brits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">brits</span></code></a></p></td>
 <td><p>BRITS.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.grud.html#module-pyrregular.models.grud" title="pyrregular.models.grud"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grud</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.gru_simple.html#module-pyrregular.models.gru_simple" title="pyrregular.models.gru_simple"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gru_simple</span></code></a></p></td>
+<td><p>GRU on values, observation mask and time since the last observation.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.grud.html#module-pyrregular.models.grud" title="pyrregular.models.grud"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grud</span></code></a></p></td>
 <td><p>GRUD.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.knn.html#module-pyrregular.models.knn" title="pyrregular.models.knn"><code class="xref py py-obj docutils literal notranslate"><span class="pre">knn</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.grud_time.html#module-pyrregular.models.grud_time" title="pyrregular.models.grud_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grud_time</span></code></a></p></td>
+<td><p>GRU-D with the real timestamps.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.ipnet.html#module-pyrregular.models.ipnet" title="pyrregular.models.ipnet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ipnet</span></code></a></p></td>
+<td><p>IP-Net: Interpolation-Prediction Networks.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.knn.html#module-pyrregular.models.knn" title="pyrregular.models.knn"><code class="xref py py-obj docutils literal notranslate"><span class="pre">knn</span></code></a></p></td>
 <td><p>KNN.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.lgbm.html#module-pyrregular.models.lgbm" title="pyrregular.models.lgbm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lgbm</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.lgbm.html#module-pyrregular.models.lgbm" title="pyrregular.models.lgbm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lgbm</span></code></a></p></td>
 <td><p>LGBM Pipeline.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.mtand.html#module-pyrregular.models.mtand" title="pyrregular.models.mtand"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mtand</span></code></a></p></td>
+<td><p>mTAND: Multi-Time Attention Networks for irregularly sampled time series.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.ncde.html#module-pyrregular.models.ncde" title="pyrregular.models.ncde"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ncde</span></code></a></p></td>
 <td><p>NCDE.</p></td>
@@ -183,14 +207,26 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.saits.html#module-pyrregular.models.saits" title="pyrregular.models.saits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">saits</span></code></a></p></td>
 <td><p>SAITS.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.svm.html#module-pyrregular.models.svm" title="pyrregular.models.svm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svm</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.sampling_stats.html#module-pyrregular.models.sampling_stats" title="pyrregular.models.sampling_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sampling_stats</span></code></a></p></td>
+<td><p>Sampling-pattern baseline.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.seft.html#module-pyrregular.models.seft" title="pyrregular.models.seft"><code class="xref py py-obj docutils literal notranslate"><span class="pre">seft</span></code></a></p></td>
+<td><p>SeFT: Set Functions for Time Series (SeFT-Attn).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.summary_stats.html#module-pyrregular.models.summary_stats" title="pyrregular.models.summary_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary_stats</span></code></a></p></td>
+<td><p>Summary-statistics baseline.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.svm.html#module-pyrregular.models.svm" title="pyrregular.models.svm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">svm</span></code></a></p></td>
 <td><p>SVM Pipeline.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.timesnet.html#module-pyrregular.models.timesnet" title="pyrregular.models.timesnet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">timesnet</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.timesnet.html#module-pyrregular.models.timesnet" title="pyrregular.models.timesnet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">timesnet</span></code></a></p></td>
 <td><p>TimesNet.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.torch_dataloader.html#module-pyrregular.models.torch_dataloader" title="pyrregular.models.torch_dataloader"><code class="xref py py-obj docutils literal notranslate"><span class="pre">torch_dataloader</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="pyrregular.models.torch_dataloader.html#module-pyrregular.models.torch_dataloader" title="pyrregular.models.torch_dataloader"><code class="xref py py-obj docutils literal notranslate"><span class="pre">torch_dataloader</span></code></a></p></td>
 <td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="pyrregular.models.transformer_time.html#module-pyrregular.models.transformer_time" title="pyrregular.models.transformer_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transformer_time</span></code></a></p></td>
+<td><p>Transformer encoder with a continuous-time encoding.</p></td>
 </tr>
 </tbody>
 </table>

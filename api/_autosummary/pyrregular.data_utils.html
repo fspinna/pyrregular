@@ -21,7 +21,7 @@
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="pyrregular.dataset_card" href="pyrregular.dataset_card.html" />
+    <link rel="next" title="pyrregular.data_versions" href="pyrregular.data_versions.html" />
     <link rel="prev" title="pyrregular.conversion_utils" href="pyrregular.conversion_utils.html" /> 
 </head>
 
@@ -65,14 +65,18 @@
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.data_utils.metadata_folder"><code class="docutils literal notranslate"><span class="pre">metadata_folder()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
 </ul>
@@ -128,16 +132,16 @@
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.data_utils.list_final_datasets" title="pyrregular.data_utils.list_final_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_final_datasets</span></code></a>()</p></td>
-<td><p></p></td>
+<td><p>The final files built for the next data version (netCDF, ragged layout).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.data_utils.list_metadata_files" title="pyrregular.data_utils.list_metadata_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_metadata_files</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.data_utils.list_paper_datasets" title="pyrregular.data_utils.list_paper_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_paper_datasets</span></code></a>()</p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.data_utils.list_paper_datasets" title="pyrregular.data_utils.list_paper_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_paper_datasets</span></code></a>([data_version])</p></td>
+<td><p>The names of the paper's datasets in a data version (<code class="docutils literal notranslate"><span class="pre">None</span></code>: the default).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.data_utils.list_registry_datasets" title="pyrregular.data_utils.list_registry_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_registry_datasets</span></code></a>()</p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.data_utils.list_registry_datasets" title="pyrregular.data_utils.list_registry_datasets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_registry_datasets</span></code></a>([data_version])</p></td>
+<td><p>The dataset names of a data version (<code class="docutils literal notranslate"><span class="pre">None</span></code>: the default one), as <cite>load_dataset</cite> takes them: without the file extension.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.data_utils.metadata_folder" title="pyrregular.data_utils.metadata_folder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">metadata_folder</span></code></a>()</p></td>
 <td><p></p></td>
@@ -172,7 +176,8 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.data_utils.list_final_datasets">
 <span class="sig-prename descclassname"><span class="pre">pyrregular.data_utils.</span></span><span class="sig-name descname"><span class="pre">list_final_datasets</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/data_utils.html#list_final_datasets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.data_utils.list_final_datasets" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dd><p>The final files built for the next data version (netCDF, ragged layout).</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.data_utils.list_metadata_files">
@@ -181,13 +186,19 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.data_utils.list_paper_datasets">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.data_utils.</span></span><span class="sig-name descname"><span class="pre">list_paper_datasets</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/data_utils.html#list_paper_datasets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.data_utils.list_paper_datasets" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.data_utils.</span></span><span class="sig-name descname"><span class="pre">list_paper_datasets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/data_utils.html#list_paper_datasets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.data_utils.list_paper_datasets" title="Link to this definition"></a></dt>
+<dd><p>The names of the paper’s datasets in a data version (<code class="docutils literal notranslate"><span class="pre">None</span></code>: the default).</p>
+<p><code class="docutils literal notranslate"><span class="pre">PAPER_DATASETS</span></code> holds today’s names; a renamed dataset resolves to the
+name it has in the requested version (<code class="docutils literal notranslate"><span class="pre">Mimic3Demo</span></code> is <code class="docutils literal notranslate"><span class="pre">Mimic3</span></code> in
+data-v1).</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.data_utils.list_registry_datasets">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.data_utils.</span></span><span class="sig-name descname"><span class="pre">list_registry_datasets</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/data_utils.html#list_registry_datasets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.data_utils.list_registry_datasets" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.data_utils.</span></span><span class="sig-name descname"><span class="pre">list_registry_datasets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/data_utils.html#list_registry_datasets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.data_utils.list_registry_datasets" title="Link to this definition"></a></dt>
+<dd><p>The dataset names of a data version (<code class="docutils literal notranslate"><span class="pre">None</span></code>: the default one), as
+<cite>load_dataset</cite> takes them: without the file extension.</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.data_utils.metadata_folder">
@@ -201,7 +212,7 @@
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="pyrregular.conversion_utils.html" class="btn btn-neutral float-left" title="pyrregular.conversion_utils" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="pyrregular.dataset_card.html" class="btn btn-neutral float-right" title="pyrregular.dataset_card" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="pyrregular.data_versions.html" class="btn btn-neutral float-right" title="pyrregular.data_versions" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

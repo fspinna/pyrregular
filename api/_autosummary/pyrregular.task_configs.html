@@ -1,0 +1,188 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.task_configs &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/api/_autosummary/pyrregular.task_configs.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="pyrregular.uea_ucr_datasets" href="pyrregular.uea_ucr_datasets.html" />
+    <link rel="prev" title="pyrregular.repository" href="pyrregular.repository.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="pyrregular.html">pyrregular</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.accessor.html">pyrregular.accessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">pyrregular.task_configs</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.task_configs.validate_configs"><code class="docutils literal notranslate"><span class="pre">validate_configs()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">API Reference</a></li>
+          <li class="breadcrumb-item"><a href="pyrregular.html">pyrregular</a></li>
+      <li class="breadcrumb-item active">pyrregular.task_configs</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/_autosummary/pyrregular.task_configs.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-pyrregular.task_configs">
+<span id="pyrregular-task-configs"></span><h1>pyrregular.task_configs<a class="headerlink" href="#module-pyrregular.task_configs" title="Link to this heading"></a></h1>
+<p>Schema of the task configs of a dataset, and a validator for it.</p>
+<p>A dataset stores its tasks in <code class="docutils literal notranslate"><span class="pre">da.attrs[&quot;configs&quot;]</span></code> (written from
+<code class="docutils literal notranslate"><span class="pre">metadata/&lt;Dataset&gt;.yml</span></code> when the dataset is built), one entry per task:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">configs</span><span class="p">:</span>
+  <span class="n">default</span><span class="p">:</span>                      <span class="c1"># every dataset has a "default" config</span>
+    <span class="n">task</span><span class="p">:</span> <span class="n">classification</span>        <span class="c1"># classification, regression, forecasting, other</span>
+    <span class="n">target</span><span class="p">:</span> <span class="n">In</span><span class="o">-</span><span class="n">hospital_death</span>   <span class="c1"># per-series column to predict</span>
+    <span class="n">split</span><span class="p">:</span> <span class="n">split_default</span>        <span class="c1"># per-series column with "train" / "test"</span>
+    <span class="n">exclude_from_features</span><span class="p">:</span>      <span class="c1"># per-series columns that give the target away</span>
+      <span class="o">-</span> <span class="n">Survival</span>
+    <span class="n">level</span><span class="p">:</span> <span class="n">series</span>               <span class="c1"># series (default) or observation</span>
+</pre></div>
+</div>
+<p>Fields:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">task</span></code>: required. <code class="docutils literal notranslate"><span class="pre">other</span></code> marks a dataset without a supervised task.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target</span></code>, <code class="docutils literal notranslate"><span class="pre">split</span></code>: required for classification and regression. Splits are
+per series and only <code class="docutils literal notranslate"><span class="pre">train</span></code> / <code class="docutils literal notranslate"><span class="pre">test</span></code>; another protocol is another config.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">exclude_from_features</span></code>: per-series columns that must not be used as features
+for this task, because they are the target in another form (a label as text, a
+coarser or finer label) or reveal it (an outcome recorded after the fact). The
+target of another config is listed when it is defined from this target or
+defines it (a class defined by a number), not when it is independent of it. The
+target and split columns are always excluded and are not listed here.
+<code class="docutils literal notranslate"><span class="pre">da.irr.get_static_features(task)</span></code> returns the remaining columns.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">level</span></code>: <code class="docutils literal notranslate"><span class="pre">series</span></code> (default: one target per series) or <code class="docutils literal notranslate"><span class="pre">observation</span></code> (the
+target is a per-observation variable, e.g. anomaly labels).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">segment</span></code>: forecasting only, required there: the per-observation variable
+that marks history and future. <code class="docutils literal notranslate"><span class="pre">split</span></code> is then optional.</p></li>
+</ul>
+<p class="rubric">Functions</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.task_configs.validate_configs" title="pyrregular.task_configs.validate_configs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_configs</span></code></a>(configs[, da])</p></td>
+<td><p>Raise ValueError listing every problem in a dataset's task configs.</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.task_configs.validate_configs">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.task_configs.</span></span><span class="sig-name descname"><span class="pre">validate_configs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">configs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">da</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/task_configs.html#validate_configs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.task_configs.validate_configs" title="Link to this definition"></a></dt>
+<dd><p>Raise ValueError listing every problem in a dataset’s task configs.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">da</span></code>, also check the configs against the data: target, split and
+excluded columns must be per-series coordinates, and split values must be
+<code class="docutils literal notranslate"><span class="pre">train</span></code> / <code class="docutils literal notranslate"><span class="pre">test</span></code>. A target that is missing for some series is allowed,
+with a warning that says for how many.</p>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pyrregular.repository.html" class="btn btn-neutral float-left" title="pyrregular.repository" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="pyrregular.uea_ucr_datasets.html" class="btn btn-neutral float-right" title="pyrregular.uea_ucr_datasets" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,12 @@
+pyrregular.task\_configs
+========================
+
+.. automodule:: pyrregular.task_configs
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      validate_configs
+   

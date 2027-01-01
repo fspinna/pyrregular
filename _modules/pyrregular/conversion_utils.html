@@ -72,7 +72,10 @@
            <div itemprop="articleBody">
              
   <h1>Source code for pyrregular.conversion_utils</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nb</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -124,6 +127,35 @@
 
 
 
+<span class="n">_PACKAGE_DIR</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_user_stacklevel</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""stacklevel of the first caller outside pyrregular, so a warning points to</span>
+<span class="sd">    the user's line and not to pyrregular's internals."""</span>
+    <span class="n">frame</span><span class="p">,</span> <span class="n">level</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">_getframe</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="mi">1</span>
+    <span class="k">while</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">frame</span><span class="o">.</span><span class="n">f_code</span><span class="o">.</span><span class="n">co_filename</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">_PACKAGE_DIR</span><span class="p">):</span>
+        <span class="n">frame</span><span class="p">,</span> <span class="n">level</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">f_back</span><span class="p">,</span> <span class="n">level</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">level</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_time_scale</span><span class="p">(</span><span class="n">time_id</span><span class="p">,</span> <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Factor that turns time_id into the float times returned by to_dense.</span>
+
+<span class="sd">    An explicit index_scale is used as given. Otherwise datetimes become seconds,</span>
+<span class="sd">    whatever their unit, and numeric times are returned unchanged. (Up to 0.4,</span>
+<span class="sd">    numeric times were multiplied by 1e-9, a factor meant for nanosecond</span>
+<span class="sd">    datetimes: pass index_scale=1e-9 to get those values.)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">index_scale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">index_scale</span>
+    <span class="n">dtype</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">time_id</span><span class="p">)</span><span class="o">.</span><span class="n">dtype</span>
+    <span class="k">if</span> <span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"M"</span><span class="p">:</span>
+        <span class="n">unit</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">datetime_data</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">count</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">))</span>
+    <span class="k">return</span> <span class="mf">1.0</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_reset_time_index</span><span class="p">(</span>
     <span class="n">arr</span><span class="p">:</span> <span class="n">sparse</span><span class="o">.</span><span class="n">COO</span><span class="p">,</span>
     <span class="n">time_id</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
@@ -131,11 +163,12 @@
     <span class="n">ts_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="n">signal_idx</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">time_idx</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
-    <span class="n">index_scale</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+    <span class="n">index_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">absolute_time</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">concatenate_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">normalize_time</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
 <span class="p">):</span>
+    <span class="n">index_scale</span> <span class="o">=</span> <span class="n">_time_scale</span><span class="p">(</span><span class="n">time_id</span><span class="p">,</span> <span class="n">index_scale</span><span class="p">)</span>
     <span class="n">new_coords</span> <span class="o">=</span> <span class="n">remove_fill_values_from_time_idx</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">arr</span><span class="o">.</span><span class="n">coords</span><span class="p">),</span>
         <span class="n">ts_level</span><span class="o">=</span><span class="n">ts_level</span><span class="p">,</span>
@@ -155,7 +188,11 @@
         <span class="n">fill_value</span><span class="o">=</span><span class="n">arr</span><span class="o">.</span><span class="n">fill_value</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">ts_level</span><span class="p">:</span>
-        <span class="n">new_time_idx</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">new_time_idx</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">signal_idx</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+            <span class="c1"># the padding of the shorter series has no time in any signal: newer</span>
+            <span class="c1"># versions of sparse warn about it ("All-NaN slice encountered")</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="s2">"All-NaN slice"</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>
+            <span class="n">new_time_idx</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">new_time_idx</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">signal_idx</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">absolute_time</span><span class="p">:</span>
         <span class="n">new_time_idx</span> <span class="o">=</span> <span class="n">new_time_idx</span> <span class="o">-</span> <span class="n">new_time_idx</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">1</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">normalize_time</span><span class="p">:</span>

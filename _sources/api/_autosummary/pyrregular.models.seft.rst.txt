@@ -1,0 +1,19 @@
+pyrregular.models.seft
+======================
+
+.. automodule:: pyrregular.models.seft
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      seft_pipeline
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SeFTAttention
+      SeFTClassifier
+   

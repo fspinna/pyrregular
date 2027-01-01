@@ -110,7 +110,7 @@
 <span class="s2">recorded at different times, variable-length sequences) in one standardized</span>
 <span class="s2">format, for classification and regression. These are the datasets of the</span>
 <span class="s2">[pyrregular](</span><span class="si">{repo}</span><span class="s2">) Python library, including the 34 of the ICLR 2026</span>
-<span class="s2">benchmark. The files are HDF5, read by the library (the dataset viewer is off):</span>
+<span class="s2">benchmark. The files are read by the library (the dataset viewer is off):</span>
 
 <span class="s2">```bash</span>
 <span class="s2">pip install pyrregular</span>
@@ -118,11 +118,18 @@
 
 <span class="s2">```python</span>
 <span class="s2">from pyrregular import load_dataset</span>
-<span class="s2">df = load_dataset("Garment.h5")</span>
+<span class="s2">da = load_dataset("Garment").data</span>
 <span class="s2">```</span>
 
-<span class="s2">The files are versioned with git tags (`data-v1`, ...); each pyrregular release</span>
-<span class="s2">downloads one fixed version.</span>
+<span class="s2">The files are versioned with git tags, and each pyrregular release downloads one</span>
+<span class="s2">fixed version by default:</span>
+
+<span class="s2">- `data-v2` (pyrregular 0.5.0 and later): </span><span class="si">{n_datasets}</span><span class="s2"> datasets, one netCDF file</span>
+<span class="s2">  each (`data_final/*.nc`, one row per observation), which also open with xarray;</span>
+<span class="s2">- `data-v1` (the data of the paper, pyrregular up to 0.4): 38 datasets, HDF5 files</span>
+<span class="s2">  (`data_final/*.h5`). Load it with `load_dataset(name, data_version="data-v1")`.</span>
+
+<span class="s2">The table below describes `data-v2`.</span>
 
 <span class="s2">## Licenses</span>
 

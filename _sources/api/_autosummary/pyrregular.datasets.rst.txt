@@ -11,18 +11,16 @@ pyrregular.datasets
    :recursive:
 
    abf
-   ais
+   ais_vessels
    animals
-   combined_trajectories
    garment
-   geolife
    geolife_supervised
    ldfpa
-   mimic3
+   mimic3_demo
    pamap2
    physionet2012
    physionet2019
+   porto_taxi
    seabirds
    t_drive
-   taxi
    vehicles

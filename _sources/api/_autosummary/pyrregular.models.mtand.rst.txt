@@ -1,0 +1,20 @@
+pyrregular.models.mtand
+=======================
+
+.. automodule:: pyrregular.models.mtand
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      mtand_pipeline
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      MTANDClassifier
+      MTANDEncoderClassifier
+      MultiTimeAttention
+   

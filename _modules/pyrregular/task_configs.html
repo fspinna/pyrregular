@@ -1,0 +1,262 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.task_configs &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/_modules/pyrregular/task_configs.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">pyrregular.task_configs</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pyrregular.task_configs</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Schema of the task configs of a dataset, and a validator for it.</span>
+
+<span class="sd">A dataset stores its tasks in ``da.attrs["configs"]`` (written from</span>
+<span class="sd">``metadata/&lt;Dataset&gt;.yml`` when the dataset is built), one entry per task::</span>
+
+<span class="sd">    configs:</span>
+<span class="sd">      default:                      # every dataset has a "default" config</span>
+<span class="sd">        task: classification        # classification, regression, forecasting, other</span>
+<span class="sd">        target: In-hospital_death   # per-series column to predict</span>
+<span class="sd">        split: split_default        # per-series column with "train" / "test"</span>
+<span class="sd">        exclude_from_features:      # per-series columns that give the target away</span>
+<span class="sd">          - Survival</span>
+<span class="sd">        level: series               # series (default) or observation</span>
+
+<span class="sd">Fields:</span>
+
+<span class="sd">- ``task``: required. ``other`` marks a dataset without a supervised task.</span>
+<span class="sd">- ``target``, ``split``: required for classification and regression. Splits are</span>
+<span class="sd">  per series and only ``train`` / ``test``; another protocol is another config.</span>
+<span class="sd">- ``exclude_from_features``: per-series columns that must not be used as features</span>
+<span class="sd">  for this task, because they are the target in another form (a label as text, a</span>
+<span class="sd">  coarser or finer label) or reveal it (an outcome recorded after the fact). The</span>
+<span class="sd">  target of another config is listed when it is defined from this target or</span>
+<span class="sd">  defines it (a class defined by a number), not when it is independent of it. The</span>
+<span class="sd">  target and split columns are always excluded and are not listed here.</span>
+<span class="sd">  ``da.irr.get_static_features(task)`` returns the remaining columns.</span>
+<span class="sd">- ``level``: ``series`` (default: one target per series) or ``observation`` (the</span>
+<span class="sd">  target is a per-observation variable, e.g. anomaly labels).</span>
+<span class="sd">- ``segment``: forecasting only, required there: the per-observation variable</span>
+<span class="sd">  that marks history and future. ``split`` is then optional.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">TASKS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"classification"</span><span class="p">,</span> <span class="s2">"regression"</span><span class="p">,</span> <span class="s2">"forecasting"</span><span class="p">,</span> <span class="s2">"other"</span><span class="p">)</span>
+<span class="n">LEVELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"series"</span><span class="p">,</span> <span class="s2">"observation"</span><span class="p">)</span>
+<span class="n">SPLIT_VALUES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"train"</span><span class="p">,</span> <span class="s2">"test"</span><span class="p">)</span>
+<span class="n">_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"task"</span><span class="p">,</span> <span class="s2">"target"</span><span class="p">,</span> <span class="s2">"split"</span><span class="p">,</span> <span class="s2">"exclude_from_features"</span><span class="p">,</span> <span class="s2">"level"</span><span class="p">,</span> <span class="s2">"segment"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="validate_configs">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.task_configs.html#pyrregular.task_configs.validate_configs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_configs</span><span class="p">(</span><span class="n">configs</span><span class="p">,</span> <span class="n">da</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Raise ValueError listing every problem in a dataset's task configs.</span>
+
+<span class="sd">    With ``da``, also check the configs against the data: target, split and</span>
+<span class="sd">    excluded columns must be per-series coordinates, and split values must be</span>
+<span class="sd">    ``train`` / ``test``. A target that is missing for some series is allowed,</span>
+<span class="sd">    with a warning that says for how many.</span>
+<span class="sd">    """</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="n">_problems</span><span class="p">(</span><span class="n">configs</span><span class="p">,</span> <span class="n">da</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid task configs:</span><span class="se">\n</span><span class="s2">- "</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">- "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">da</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">config</span> <span class="ow">in</span> <span class="n">configs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"level"</span><span class="p">,</span> <span class="s2">"series"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"series"</span> <span class="ow">or</span> <span class="n">target</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">da</span><span class="p">[</span><span class="n">target</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"config </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: the target </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s2"> is missing for "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">da</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="s1">'ts_id'</span><span class="p">]</span><span class="si">}</span><span class="s2"> series; drop them before "</span>
+                    <span class="s2">"training or evaluating on this task."</span><span class="p">,</span>
+                    <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+                <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_problems</span><span class="p">(</span><span class="n">configs</span><span class="p">,</span> <span class="n">da</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">configs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">configs</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="s2">"configs must be a non-empty mapping of config name -&gt; config"</span><span class="p">]</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="s2">"default"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">configs</span><span class="p">:</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'there is no "default" config'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">config</span> <span class="ow">in</span> <span class="n">configs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: must be a mapping, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">problems</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_config_problems</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">da</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">problems</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_config_problems</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">da</span><span class="p">):</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">config</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">_FIELDS</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown field(s) </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">; fields are </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">_FIELDS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">task</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TASKS</span><span class="p">:</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"task must be one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">TASKS</span><span class="p">)</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">task</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">level</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"level"</span><span class="p">,</span> <span class="s2">"series"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">LEVELS</span><span class="p">:</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"level must be one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">LEVELS</span><span class="p">)</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">level</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="n">required</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"classification"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"target"</span><span class="p">,</span> <span class="s2">"split"</span><span class="p">),</span>
+        <span class="s2">"regression"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"target"</span><span class="p">,</span> <span class="s2">"split"</span><span class="p">),</span>
+        <span class="s2">"forecasting"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"segment"</span><span class="p">,),</span>
+    <span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="p">())</span>
+    <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">required</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s2"> is required for a </span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2"> task (a column name)"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"target"</span><span class="p">,</span> <span class="s2">"split"</span><span class="p">,</span> <span class="s2">"segment"</span><span class="p">):</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">field</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">required</span> <span class="ow">and</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s2"> must be a column name or null, not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"segment"</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">task</span> <span class="o">!=</span> <span class="s2">"forecasting"</span><span class="p">:</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"segment is only for forecasting tasks"</span><span class="p">)</span>
+
+    <span class="n">excluded</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"exclude_from_features"</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">excluded</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">excluded</span><span class="p">):</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"exclude_from_features must be a list of column names"</span><span class="p">)</span>
+        <span class="n">excluded</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">excluded</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">excluded</span><span class="p">):</span>
+        <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"exclude_from_features lists a column twice"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"target"</span><span class="p">,</span> <span class="s2">"split"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span> <span class="ow">in</span> <span class="n">excluded</span><span class="p">:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"exclude_from_features lists the </span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">config</span><span class="p">[</span><span class="n">field</span><span class="p">]</span><span class="si">!r}</span><span class="s2">, "</span>
+                <span class="s2">"which is always excluded"</span>
+            <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">da</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">problems</span><span class="p">:</span>
+        <span class="n">problems</span> <span class="o">+=</span> <span class="n">_data_problems</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">da</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span> <span class="n">excluded</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">problems</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_data_problems</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">da</span><span class="p">,</span> <span class="n">level</span><span class="p">,</span> <span class="n">excluded</span><span class="p">):</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">series_columns</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s2">"split"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"split"</span><span class="p">)),</span>
+        <span class="o">*</span><span class="p">[(</span><span class="s2">"exclude_from_features"</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">excluded</span><span class="p">],</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"series"</span><span class="p">:</span>
+        <span class="n">series_columns</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="p">(</span><span class="s2">"target"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"target"</span><span class="p">)))</span>
+    <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">series_columns</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">column</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">column</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">da</span><span class="o">.</span><span class="n">coords</span><span class="p">:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">column</span><span class="si">!r}</span><span class="s2"> is not a coordinate of the dataset"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">da</span><span class="p">[</span><span class="n">column</span><span class="p">]</span><span class="o">.</span><span class="n">dims</span> <span class="o">!=</span> <span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,):</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">column</span><span class="si">!r}</span><span class="s2"> must be a per-series coordinate (on ts_id), "</span>
+                <span class="sa">f</span><span class="s2">"not on </span><span class="si">{</span><span class="n">da</span><span class="p">[</span><span class="n">column</span><span class="p">]</span><span class="o">.</span><span class="n">dims</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+    <span class="n">split</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"split"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">split</span> <span class="ow">in</span> <span class="n">da</span><span class="o">.</span><span class="n">coords</span> <span class="ow">and</span> <span class="n">da</span><span class="p">[</span><span class="n">split</span><span class="p">]</span><span class="o">.</span><span class="n">dims</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,):</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">da</span><span class="p">[</span><span class="n">split</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">SPLIT_VALUES</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">other</span><span class="p">:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"split </span><span class="si">{</span><span class="n">split</span><span class="si">!r}</span><span class="s2"> has values </span><span class="si">{</span><span class="n">other</span><span class="si">}</span><span class="s2">; only </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">SPLIT_VALUES</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+                <span class="s2">"are allowed"</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">problems</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

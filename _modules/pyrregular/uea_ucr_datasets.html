@@ -78,8 +78,15 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.preprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">LabelEncoder</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.data_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">data_final_folder</span><span class="p">,</span> <span class="n">data_original_folder</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.io_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_current_aoe_time</span><span class="p">,</span> <span class="n">save_to_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.data_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">data_final_folder</span><span class="p">,</span>
+    <span class="n">data_original_folder</span><span class="p">,</span>
+    <span class="n">metadata_folder</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.data_versions</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_provenance</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.io_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_yaml</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.ragged</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_netcdf</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.task_configs</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_configs</span>
 
 <span class="n">univariate_variable_length</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"AllGestureWiimoteX"</span><span class="p">,</span>
@@ -122,7 +129,7 @@
 
 <div class="viewcode-block" id="save_fixed_dataset">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.uea_ucr_datasets.html#pyrregular.uea_ucr_datasets.save_fixed_dataset">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">save_fixed_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">save_fixed_dataset</span><span class="p">(</span><span class="n">dataset_name</span><span class="p">,</span> <span class="n">allow_dirty</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
     <span class="n">X_coo</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">load_npz</span><span class="p">(</span>
         <span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="n">dataset_name</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dataset_name</span><span class="si">}</span><span class="s2">.npz"</span>
     <span class="p">)</span>
@@ -132,21 +139,10 @@
     <span class="p">)</span>
     <span class="n">le</span> <span class="o">=</span> <span class="n">LabelEncoder</span><span class="p">()</span>
     <span class="n">target_num</span> <span class="o">=</span> <span class="n">le</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
-    <span class="n">metadata</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
-        <span class="n">title</span><span class="o">=</span><span class="n">dataset_name</span><span class="p">,</span>
-        <span class="n">authors</span><span class="o">=</span><span class="s2">"TODO"</span><span class="p">,</span>
-        <span class="n">license</span><span class="o">=</span><span class="s2">"TODO"</span><span class="p">,</span>
-        <span class="n">source</span><span class="o">=</span><span class="s2">"https://timeseriesclassification.com/"</span><span class="p">,</span>
-        <span class="n">configs</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
-            <span class="n">default</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
-                <span class="n">task</span><span class="o">=</span><span class="s2">"classification"</span><span class="p">,</span>
-                <span class="n">split</span><span class="o">=</span><span class="s2">"split_default"</span><span class="p">,</span>
-                <span class="n">target</span><span class="o">=</span><span class="s2">"class_default"</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">),</span>
-        <span class="n">_is_fixed</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">_fixed_at</span><span class="o">=</span><span class="n">get_current_aoe_time</span><span class="p">(),</span>
-    <span class="p">)</span>
+    <span class="c1"># title, license, citation and task configs come from metadata/&lt;name&gt;.yml, as</span>
+    <span class="c1"># for the other builders (data-v1 files carried placeholders instead)</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="n">load_yaml</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">metadata_folder</span><span class="p">()</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">dataset_name</span><span class="si">}</span><span class="s2">.yml"</span><span class="p">))</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">build_provenance</span><span class="p">(</span><span class="n">allow_dirty</span><span class="o">=</span><span class="n">allow_dirty</span><span class="p">),</span> <span class="o">**</span><span class="n">metadata</span><span class="p">}</span>
     <span class="n">df</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
         <span class="n">X_coo</span><span class="p">,</span>
         <span class="n">dims</span><span class="o">=</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="s2">"signal_id"</span><span class="p">,</span> <span class="s2">"time_id"</span><span class="p">],</span>
@@ -162,10 +158,8 @@
         <span class="n">label</span><span class="o">=</span><span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="n">target</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">df</span><span class="o">.</span><span class="n">attrs</span> <span class="o">=</span> <span class="n">metadata</span>
-    <span class="n">save_to_file</span><span class="p">(</span>
-        <span class="n">data_array</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
-        <span class="n">filename</span><span class="o">=</span><span class="n">data_final_folder</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="n">dataset_name</span> <span class="o">+</span> <span class="s2">".h5"</span><span class="p">),</span>
-    <span class="p">)</span></div>
+    <span class="n">validate_configs</span><span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"configs"</span><span class="p">],</span> <span class="n">df</span><span class="p">)</span>
+    <span class="n">save_netcdf</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">data_final_folder</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="n">dataset_name</span> <span class="o">+</span> <span class="s2">".nc"</span><span class="p">))</span></div>
 
 
 

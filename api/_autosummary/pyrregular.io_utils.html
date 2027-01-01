@@ -53,21 +53,25 @@
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">pyrregular.io_utils</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#pyrregular.io_utils.get_current_aoe_time"><code class="docutils literal notranslate"><span class="pre">get_current_aoe_time()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.io_utils.load_from_file"><code class="docutils literal notranslate"><span class="pre">load_from_file()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.io_utils.load_yaml"><code class="docutils literal notranslate"><span class="pre">load_yaml()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.io_utils.read_csv"><code class="docutils literal notranslate"><span class="pre">read_csv()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pyrregular.io_utils.read_csv_legacy"><code class="docutils literal notranslate"><span class="pre">read_csv_legacy()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pyrregular.io_utils.save_to_file"><code class="docutils literal notranslate"><span class="pre">save_to_file()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
 </ul>
@@ -107,17 +111,17 @@
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.io_utils.get_current_aoe_time" title="pyrregular.io_utils.get_current_aoe_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_current_aoe_time</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.io_utils.load_from_file" title="pyrregular.io_utils.load_from_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_from_file</span></code></a>(filename)</p></td>
+<td><p>Load a dataset file: the ragged netCDF format or the older HDF5 layout.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.io_utils.load_yaml" title="pyrregular.io_utils.load_yaml"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_yaml</span></code></a>(filename)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.io_utils.load_from_file" title="pyrregular.io_utils.load_from_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_from_file</span></code></a>(filename)</p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.io_utils.read_csv" title="pyrregular.io_utils.read_csv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_csv</span></code></a>(filenames[, ts_id, signal_id, ...])</p></td>
+<td><p>Build the sparse DataArray from long-format rows (one row per observation).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.io_utils.load_yaml" title="pyrregular.io_utils.load_yaml"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_yaml</span></code></a>(filename)</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.io_utils.read_csv" title="pyrregular.io_utils.read_csv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_csv</span></code></a>(filenames[, ts_id, signal_id, ...])</p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.io_utils.read_csv_legacy" title="pyrregular.io_utils.read_csv_legacy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_csv_legacy</span></code></a>(filenames[, ts_id, ...])</p></td>
+<td><p>The original row-by-row implementation of <cite>read_csv</cite> (two passes over the input, one Python step per row).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.io_utils.save_to_file" title="pyrregular.io_utils.save_to_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_to_file</span></code></a>(data_array, filename[, ...])</p></td>
 <td><p></p></td>
@@ -125,14 +129,10 @@
 </tbody>
 </table>
 <dl class="py function">
-<dt class="sig sig-object py" id="pyrregular.io_utils.get_current_aoe_time">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.io_utils.</span></span><span class="sig-name descname"><span class="pre">get_current_aoe_time</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/io_utils.html#get_current_aoe_time"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.io_utils.get_current_aoe_time" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.io_utils.load_from_file">
 <span class="sig-prename descclassname"><span class="pre">pyrregular.io_utils.</span></span><span class="sig-name descname"><span class="pre">load_from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">DataArray</span></span></span><a class="reference internal" href="../../_modules/pyrregular/io_utils.html#load_from_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.io_utils.load_from_file" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dd><p>Load a dataset file: the ragged netCDF format or the older HDF5 layout.</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.io_utils.load_yaml">
@@ -141,8 +141,22 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.io_utils.read_csv">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.io_utils.</span></span><span class="sig-name descname"><span class="pre">read_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filenames:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">list</span> <span class="pre">|</span> <span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ts_id:</span> <span class="pre">str</span> <span class="pre">=</span> <span class="pre">'ts_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signal_id='signal_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_id='time_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_id='value_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dims=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader_fun=&lt;function</span> <span class="pre">_read_csvs&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_index_as_datetime=True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attrs=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">**kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/io_utils.html#read_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.io_utils.read_csv" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.io_utils.</span></span><span class="sig-name descname"><span class="pre">read_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filenames</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ts_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'ts_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signal_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'signal_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'time_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'value_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dims</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader_fun</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_index_as_datetime</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attrs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_missing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/io_utils.html#read_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.io_utils.read_csv" title="Link to this definition"></a></dt>
+<dd><p>Build the sparse DataArray from long-format rows (one row per observation).</p>
+<p>keep_missing: what a row with an empty or NaN value means. False (default):
+nothing, the cell stays empty, as if the row were not there. True: a value
+was expected at that time but is missing; the cell is stored with an explicit
+NaN, so it keeps its place in the series (<code class="docutils literal notranslate"><span class="pre">to_dense(return_mask=True)</span></code> then
+tells it apart from padding) and <code class="docutils literal notranslate"><span class="pre">attrs[&quot;explicit_missing&quot;]</span></code> is set to True.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pyrregular.io_utils.read_csv_legacy">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.io_utils.</span></span><span class="sig-name descname"><span class="pre">read_csv_legacy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filenames:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">list</span> <span class="pre">|</span> <span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ts_id:</span> <span class="pre">str</span> <span class="pre">=</span> <span class="pre">'ts_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signal_id='signal_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_id='time_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_id='value_id'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dims=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reader_fun=&lt;function</span> <span class="pre">_read_csvs&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_index_as_datetime=True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose=False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attrs=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">**kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/io_utils.html#read_csv_legacy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.io_utils.read_csv_legacy" title="Link to this definition"></a></dt>
+<dd><p>The original row-by-row implementation of <cite>read_csv</cite> (two passes over the
+input, one Python step per row). Deprecated: same result as <cite>read_csv</cite>, much
+slower; kept for comparison and will be removed in a later release.</p>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.io_utils.save_to_file">

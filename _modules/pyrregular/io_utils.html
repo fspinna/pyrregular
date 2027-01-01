@@ -73,7 +73,7 @@
              
   <h1>Source code for pyrregular.io_utils</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="kn">import</span> <span class="n">PathLike</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
@@ -138,6 +138,11 @@
 <div class="viewcode-block" id="load_from_file">
 <a class="viewcode-back" href="../../api/_autosummary/pyrregular.io_utils.html#pyrregular.io_utils.load_from_file">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_from_file</span><span class="p">(</span><span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load a dataset file: the ragged netCDF format or the older HDF5 layout."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.ragged</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_ragged_file</span><span class="p">,</span> <span class="n">load_netcdf</span>
+
+    <span class="k">if</span> <span class="n">is_ragged_file</span><span class="p">(</span><span class="n">filename</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">load_netcdf</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
     <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="c1"># Load sparse data and coordinates</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">f</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][:]</span>
@@ -195,9 +200,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_csvs</span><span class="p">(</span><span class="n">filenames</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">reader_fun</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
     <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">:</span>
         <span class="c1"># round_trip: correctly rounded floats, identical on every platform</span>
-        <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
-            <span class="n">filename</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="n">chunksize</span><span class="p">,</span> <span class="n">float_precision</span><span class="o">=</span><span class="s2">"round_trip"</span>
-        <span class="p">):</span>
+        <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="n">chunksize</span><span class="p">,</span> <span class="o">**</span><span class="n">_FLOAT_PRECISION</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">reader_fun</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s2">"records"</span><span class="p">):</span>
                     <span class="k">yield</span> <span class="n">row</span>
@@ -276,9 +279,9 @@
             <span class="p">)</span>
 
 
-<div class="viewcode-block" id="read_csv">
-<a class="viewcode-back" href="../../api/_autosummary/pyrregular.io_utils.html#pyrregular.io_utils.read_csv">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">read_csv</span><span class="p">(</span>
+<div class="viewcode-block" id="read_csv_legacy">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.io_utils.html#pyrregular.io_utils.read_csv_legacy">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_csv_legacy</span><span class="p">(</span>
     <span class="n">filenames</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
     <span class="n">ts_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ts_id"</span><span class="p">,</span>
     <span class="n">signal_id</span><span class="o">=</span><span class="s2">"signal_id"</span><span class="p">,</span>
@@ -291,6 +294,15 @@
     <span class="n">attrs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The original row-by-row implementation of `read_csv` (two passes over the</span>
+<span class="sd">    input, one Python step per row). Deprecated: same result as `read_csv`, much</span>
+<span class="sd">    slower; kept for comparison and will be removed in a later release."""</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">"read_csv_legacy is deprecated and will be removed; use read_csv, which "</span>
+        <span class="s2">"gives the same result."</span><span class="p">,</span>
+        <span class="ne">DeprecationWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="k">if</span> <span class="n">attrs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">attrs</span> <span class="o">=</span> <span class="p">{}</span>
 
@@ -416,8 +428,8 @@
     <span class="n">xarr</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"str"</span><span class="p">)</span>
     <span class="n">xarr</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"str"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"M"</span><span class="p">:</span>
-        <span class="c1"># one unit everywhere (pandas &gt;= 3 parses to [us]): to_dense's default</span>
-        <span class="c1"># index_scale=1e-9 and load_from_file both assume nanoseconds</span>
+        <span class="c1"># one unit everywhere (pandas &gt;= 3 parses to [us]): load_from_file</span>
+        <span class="c1"># assumes nanoseconds</span>
         <span class="n">xarr</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ns]"</span><span class="p">)</span>
 
     <span class="c1"># Replace None with np.nan</span>
@@ -433,12 +445,289 @@
 
 
 
-<div class="viewcode-block" id="get_current_aoe_time">
-<a class="viewcode-back" href="../../api/_autosummary/pyrregular.io_utils.html#pyrregular.io_utils.get_current_aoe_time">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_current_aoe_time</span><span class="p">():</span>
-    <span class="n">aoe_tz</span> <span class="o">=</span> <span class="n">timezone</span><span class="p">(</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=-</span><span class="mi">12</span><span class="p">))</span>
-    <span class="n">current_time_aoe</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">aoe_tz</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">current_time_aoe</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span></div>
+<span class="n">_ROWS_PER_FRAME</span> <span class="o">=</span> <span class="mi">100_000</span>
+
+<span class="c1"># Correctly rounded floats, identical on every platform. From pandas 3.1 the</span>
+<span class="c1"># default parser gives them and the argument is deprecated.</span>
+<span class="n">_PANDAS_VERSION</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">pd</span><span class="o">.</span><span class="n">__version__</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[:</span><span class="mi">2</span><span class="p">])</span>
+<span class="n">_FLOAT_PRECISION</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">{}</span> <span class="k">if</span> <span class="n">_PANDAS_VERSION</span> <span class="o">&gt;=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"float_precision"</span><span class="p">:</span> <span class="s2">"round_trip"</span><span class="p">}</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_csv_frames</span><span class="p">(</span><span class="n">filenames</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="n">_ROWS_PER_FRAME</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Default reader: the CSV files in chunks, as DataFrames."""</span>
+    <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">:</span>
+        <span class="c1"># round_trip: correctly rounded floats, identical on every platform</span>
+        <span class="k">yield from</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+            <span class="n">filename</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="n">chunksize</span><span class="p">,</span> <span class="o">**</span><span class="n">_FLOAT_PRECISION</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_frames</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">columns</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Long-format DataFrames from a reader that yields DataFrames or dict rows."""</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">rows</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">from_records</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">)</span>
+                <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">yield</span> <span class="n">item</span><span class="p">[</span><span class="n">columns</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">_ROWS_PER_FRAME</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">from_records</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">)</span>
+                <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">from_records</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_Dimension</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Labels of one dimension (series, signals or times), built chunk by chunk.</span>
+
+<span class="sd">    Each chunk is numbered locally (pd.factorize on the id column); finalize merges</span>
+<span class="sd">    the label tables, checks that the static columns have one value per id, sorts</span>
+<span class="sd">    the ids and gives each chunk the map from its local codes to the final ones.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">id_name</span><span class="p">,</span> <span class="n">static_names</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">id_name</span> <span class="o">=</span> <span class="n">id_name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">static_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">static_names</span><span class="p">)</span>
+        <span class="c1"># a static column may be the id column itself (Pamap2: the time in seconds)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">([</span><span class="n">id_name</span><span class="p">]</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">static_names</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tables</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># per chunk: the distinct (id, *statics) rows</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">df</span><span class="p">):</span>
+        <span class="n">codes</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">],</span> <span class="n">use_na_sentinel</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="c1"># distinct rows, in order of first appearance; codes are in the same order</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">codes</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">finalize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hint</span><span class="p">,</span> <span class="n">parse_dates</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span>
+            <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_static</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">hint</span><span class="p">)</span>
+        <span class="n">ids</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_date_string</span> <span class="o">=</span> <span class="n">parse_dates</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="ow">and</span> <span class="n">ids</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_date_string</span><span class="p">:</span>
+            <span class="c1"># date strings are parsed before sorting, so the axis follows real time</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">parsed</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parsed</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">ids</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="s2">"iufb"</span><span class="p">:</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">ids</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">ids</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)),</span> <span class="n">key</span><span class="o">=</span><span class="n">values</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">))</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">order</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">order</span><span class="p">]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_date_string</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">parsed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">parsed</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">)</span>
+        <span class="c1"># final code of every id</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">local_to_final</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Final code of each local code of a chunk (local code = first appearance)."""</span>
+        <span class="n">local_ids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="n">chunk</span><span class="p">][</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">]</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="o">.</span><span class="n">get_indexer</span><span class="p">(</span><span class="n">local_ids</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_static</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">hint</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Raise if an id has more than one value for a static column.</span>
+
+<span class="sd">        An id with two static values would otherwise be split into two ids.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">static_names</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">dup</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">]</span><span class="o">.</span><span class="n">duplicated</span><span class="p">(</span><span class="n">keep</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">dup</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="n">first_id</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">dup</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">dup</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="p">]</span> <span class="o">==</span> <span class="n">first_id</span><span class="p">)]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">static_names</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">object</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">static_names</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_same</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)]</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">)</span>
+        <span class="n">verb</span> <span class="o">=</span> <span class="s2">"is"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="s2">"are"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">names</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">verb</span><span class="si">}</span><span class="s2"> not static for </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">id_name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_py</span><span class="p">(</span><span class="n">first_id</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"(values </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_py</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">))</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_py</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">))</span><span class="si">}</span><span class="s2">). A static "</span>
+            <span class="sa">f</span><span class="s2">"column must have one value per id. </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_epoch_seconds_to_datetime</span><span class="p">(</span><span class="n">seconds</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Epoch seconds (UTC) as a nanosecond DatetimeIndex, without float noise.</span>
+
+<span class="sd">    A float holds about 16 significant digits, so today's epoch seconds</span>
+<span class="sd">    (1e9) are exact to the microsecond, not to the nanosecond: converting</span>
+<span class="sd">    them directly turns 1243433005.127 into ...05.127000093. The fraction is</span>
+<span class="sd">    rounded to the decimals a float can hold at that magnitude (at most 9).</span>
+<span class="sd">    """</span>
+    <span class="n">seconds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">seconds</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="s2">"iub"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">seconds</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span><span class="o">.</span><span class="n">as_unit</span><span class="p">(</span><span class="s2">"ns"</span><span class="p">)</span>
+    <span class="n">seconds</span> <span class="o">=</span> <span class="n">seconds</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">seconds</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">seconds</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span><span class="o">.</span><span class="n">as_unit</span><span class="p">(</span><span class="s2">"ns"</span><span class="p">)</span>
+    <span class="n">largest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">seconds</span><span class="p">))),</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="n">digits</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">spacing</span><span class="p">(</span><span class="n">largest</span><span class="p">))),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+    <span class="n">whole</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span>
+    <span class="n">fraction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">((</span><span class="n">seconds</span> <span class="o">-</span> <span class="n">whole</span><span class="p">)</span> <span class="o">*</span> <span class="mi">10</span><span class="o">**</span><span class="n">digits</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">nanoseconds</span> <span class="o">=</span> <span class="n">whole</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">*</span> <span class="mi">10</span><span class="o">**</span><span class="mi">9</span> <span class="o">+</span> <span class="n">fraction</span> <span class="o">*</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="mi">9</span> <span class="o">-</span> <span class="n">digits</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">nanoseconds</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"ns"</span><span class="p">)</span><span class="o">.</span><span class="n">as_unit</span><span class="p">(</span><span class="s2">"ns"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_py</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">v</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">generic</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_same</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="ow">is</span> <span class="n">y</span> <span class="ow">or</span> <span class="n">x</span> <span class="o">==</span> <span class="n">y</span> <span class="ow">or</span> <span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="ow">and</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">y</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="read_csv">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.io_utils.html#pyrregular.io_utils.read_csv">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_csv</span><span class="p">(</span>
+    <span class="n">filenames</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">ts_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ts_id"</span><span class="p">,</span>
+    <span class="n">signal_id</span><span class="o">=</span><span class="s2">"signal_id"</span><span class="p">,</span>
+    <span class="n">time_id</span><span class="o">=</span><span class="s2">"time_id"</span><span class="p">,</span>
+    <span class="n">value_id</span><span class="o">=</span><span class="s2">"value_id"</span><span class="p">,</span>
+    <span class="n">dims</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>  <span class="c1"># {dim1: [coords...], dim2: [coords...], ...}</span>
+    <span class="n">reader_fun</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">time_index_as_datetime</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">attrs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">keep_missing</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build the sparse DataArray from long-format rows (one row per observation).</span>
+
+<span class="sd">    keep_missing: what a row with an empty or NaN value means. False (default):</span>
+<span class="sd">    nothing, the cell stays empty, as if the row were not there. True: a value</span>
+<span class="sd">    was expected at that time but is missing; the cell is stored with an explicit</span>
+<span class="sd">    NaN, so it keeps its place in the series (``to_dense(return_mask=True)`` then</span>
+<span class="sd">    tells it apart from padding) and ``attrs["explicit_missing"]`` is set to True.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">attrs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">attrs</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">keep_missing</span><span class="p">:</span>
+        <span class="n">attrs</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">attrs</span><span class="p">,</span> <span class="s2">"explicit_missing"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">dims</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># there are no static variables</span>
+        <span class="n">dims</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ts_id"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"signal_id"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"time_id"</span><span class="p">:</span> <span class="p">[]}</span>
+    <span class="k">if</span> <span class="n">reader_fun</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">reader_fun</span> <span class="o">=</span> <span class="n">_read_csv_frames</span>
+
+    <span class="n">series</span> <span class="o">=</span> <span class="n">_Dimension</span><span class="p">(</span><span class="n">ts_id</span><span class="p">,</span> <span class="n">dims</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">])</span>
+    <span class="n">signals</span> <span class="o">=</span> <span class="n">_Dimension</span><span class="p">(</span><span class="n">signal_id</span><span class="p">,</span> <span class="n">dims</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">])</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">_Dimension</span><span class="p">(</span><span class="n">time_id</span><span class="p">,</span> <span class="n">dims</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">])</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+        <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">columns</span> <span class="o">+</span> <span class="n">signals</span><span class="o">.</span><span class="n">columns</span> <span class="o">+</span> <span class="n">times</span><span class="o">.</span><span class="n">columns</span> <span class="o">+</span> <span class="p">[</span><span class="n">value_id</span><span class="p">])</span>
+    <span class="p">)</span>
+
+    <span class="c1"># one pass over the input: local codes and values per chunk</span>
+    <span class="n">chunks</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">df</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span>
+        <span class="n">_frames</span><span class="p">(</span><span class="n">reader_fun</span><span class="p">(</span><span class="n">filenames</span><span class="o">=</span><span class="n">_parse_filenames</span><span class="p">(</span><span class="n">filenames</span><span class="p">),</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">),</span> <span class="n">columns</span><span class="p">),</span>
+        <span class="n">disable</span><span class="o">=</span><span class="ow">not</span> <span class="n">verbose</span><span class="p">,</span>
+        <span class="n">desc</span><span class="o">=</span><span class="s2">"Reading dataset"</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">value_id</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">values</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">"iufb"</span><span class="p">:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">chunks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">(</span>
+                <span class="n">series</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">df</span><span class="p">),</span>
+                <span class="n">signals</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">df</span><span class="p">),</span>
+                <span class="n">times</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">df</span><span class="p">),</span>
+                <span class="n">values</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">na_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="n">series</span><span class="o">.</span><span class="n">finalize</span><span class="p">(</span>
+        <span class="n">hint</span><span class="o">=</span><span class="s1">'If it changes over time, move it to dims["time_id"] or use it as a '</span>
+        <span class="s2">"signal; if each value should be its own series, include it in the series id."</span>
+    <span class="p">)</span>
+    <span class="n">signals</span><span class="o">.</span><span class="n">finalize</span><span class="p">(</span><span class="n">hint</span><span class="o">=</span><span class="s2">"If it differs between series, move it to dims['ts_id']."</span><span class="p">)</span>
+    <span class="n">times</span><span class="o">.</span><span class="n">finalize</span><span class="p">(</span>
+        <span class="n">hint</span><span class="o">=</span><span class="s2">"If it differs between series, move it to dims['ts_id'] or use it as a signal."</span><span class="p">,</span>
+        <span class="n">parse_dates</span><span class="o">=</span><span class="n">time_index_as_datetime</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="c1"># final codes, rows in input order</span>
+    <span class="n">coords</span> <span class="o">=</span> <span class="p">[[],</span> <span class="p">[],</span> <span class="p">[]]</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="o">*</span><span class="n">local</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">chunks</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="n">codes</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">((</span><span class="n">series</span><span class="p">,</span> <span class="n">signals</span><span class="p">,</span> <span class="n">times</span><span class="p">),</span> <span class="n">local</span><span class="p">)):</span>
+            <span class="n">coords</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dim</span><span class="o">.</span><span class="n">local_to_final</span><span class="p">(</span><span class="n">i</span><span class="p">)[</span><span class="n">codes</span><span class="p">])</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="n">coords</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">if</span> <span class="n">c</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">coords</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="n">data</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+    <span class="c1"># one value per cell: the last row wins. A missing value (NaN) leaves the cell</span>
+    <span class="c1"># empty, as when assigning into a sparse.DOK, unless keep_missing: then it is</span>
+    <span class="c1"># stored as an explicit NaN (expected but missing)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">lexsort</span><span class="p">(</span><span class="n">coords</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>  <span class="c1"># stable: rows of a cell stay in input order</span>
+    <span class="n">coords</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">coords</span><span class="p">[:,</span> <span class="n">order</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">last</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">last</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">coords</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="n">coords</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">coords</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">coords</span><span class="p">[:,</span> <span class="n">last</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="n">last</span><span class="p">]</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span> <span class="k">if</span> <span class="n">keep_missing</span> <span class="k">else</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">signals</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">times</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">COO</span><span class="p">(</span>
+        <span class="n">coords</span><span class="p">[:,</span> <span class="n">keep</span><span class="p">],</span>
+        <span class="n">data</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+        <span class="n">shape</span><span class="o">=</span><span class="n">shape</span><span class="p">,</span>
+        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+        <span class="n">has_duplicates</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="nb">sorted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">time_ids</span> <span class="o">=</span> <span class="n">times</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="n">time_id</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">times</span><span class="o">.</span><span class="n">is_date_string</span><span class="p">:</span>
+        <span class="n">date</span> <span class="o">=</span> <span class="n">times</span><span class="o">.</span><span class="n">parsed</span>
+    <span class="k">elif</span> <span class="n">time_index_as_datetime</span><span class="p">:</span>
+        <span class="c1"># epoch seconds as UTC, so the result does not depend on the machine's timezone</span>
+        <span class="n">date</span> <span class="o">=</span> <span class="n">_epoch_seconds_to_datetime</span><span class="p">(</span><span class="n">time_ids</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">date</span> <span class="o">=</span> <span class="n">time_ids</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+
+    <span class="n">xarr</span> <span class="o">=</span> <span class="n">DataArray</span><span class="p">(</span>
+        <span class="n">matrix</span><span class="p">,</span>
+        <span class="n">dims</span><span class="o">=</span><span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="s2">"signal_id"</span><span class="p">,</span> <span class="s2">"time_id"</span><span class="p">),</span>
+        <span class="n">coords</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="n">series</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="n">ts_id</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()),</span>
+                <span class="p">(</span><span class="s2">"signal_id"</span><span class="p">,</span> <span class="n">signals</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="n">signal_id</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()),</span>
+                <span class="p">(</span><span class="s2">"time_id"</span><span class="p">,</span> <span class="n">date</span><span class="p">),</span>
+            <span class="p">]</span>
+            <span class="o">+</span> <span class="p">[(</span><span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="n">series</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">dims</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]]</span>
+            <span class="o">+</span> <span class="p">[(</span><span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="s2">"signal_id"</span><span class="p">,</span> <span class="n">signals</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">dims</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">]]</span>
+            <span class="o">+</span> <span class="p">[(</span><span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="s2">"time_id"</span><span class="p">,</span> <span class="n">times</span><span class="o">.</span><span class="n">table</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">dims</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]]</span>
+        <span class="p">),</span>
+        <span class="n">attrs</span><span class="o">=</span><span class="n">attrs</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">xarr</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"ts_id"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"str"</span><span class="p">)</span>
+    <span class="n">xarr</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"signal_id"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"str"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"M"</span><span class="p">:</span>
+        <span class="c1"># one unit everywhere (pandas &gt;= 3 parses to [us]): load_from_file</span>
+        <span class="c1"># assumes nanoseconds</span>
+        <span class="n">xarr</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">xarr</span><span class="p">[</span><span class="s2">"time_id"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ns]"</span><span class="p">)</span>
+
+    <span class="c1"># Replace None with np.nan</span>
+    <span class="k">for</span> <span class="n">coord</span> <span class="ow">in</span> <span class="n">xarr</span><span class="o">.</span><span class="n">coords</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">coord</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="s2">"signal_id"</span><span class="p">,</span> <span class="s2">"time_id"</span><span class="p">]:</span>
+            <span class="k">continue</span>
+        <span class="n">xarr</span><span class="p">[</span><span class="n">coord</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">xarr</span><span class="p">[</span><span class="n">coord</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">]</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">xarr</span></div>
 
 </pre></div>
 

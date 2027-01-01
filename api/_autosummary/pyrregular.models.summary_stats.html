@@ -1,0 +1,214 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.models.summary_stats &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/api/_autosummary/pyrregular.models.summary_stats.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="pyrregular.models.svm" href="pyrregular.models.svm.html" />
+    <link rel="prev" title="pyrregular.models.seft" href="pyrregular.models.seft.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="pyrregular.html">pyrregular</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.accessor.html">pyrregular.accessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.html#pyrregular.models.get_paper_model"><code class="docutils literal notranslate"><span class="pre">get_paper_model()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.html#pyrregular.models.list_paper_models"><code class="docutils literal notranslate"><span class="pre">list_paper_models()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.aeon_borf.html">pyrregular.models.aeon_borf</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.borf.html">pyrregular.models.borf</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.brits.html">pyrregular.models.brits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.gru_simple.html">pyrregular.models.gru_simple</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.grud.html">pyrregular.models.grud</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.grud_time.html">pyrregular.models.grud_time</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ipnet.html">pyrregular.models.ipnet</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.knn.html">pyrregular.models.knn</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.lgbm.html">pyrregular.models.lgbm</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.mtand.html">pyrregular.models.mtand</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ncde.html">pyrregular.models.ncde</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.nodes.html">pyrregular.models.nodes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.raindrop.html">pyrregular.models.raindrop</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ridge_cv.html">pyrregular.models.ridge_cv</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.rifc.html">pyrregular.models.rifc</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.rocket.html">pyrregular.models.rocket</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.saits.html">pyrregular.models.saits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.sampling_stats.html">pyrregular.models.sampling_stats</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.seft.html">pyrregular.models.seft</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">pyrregular.models.summary_stats</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.svm.html">pyrregular.models.svm</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.timesnet.html">pyrregular.models.timesnet</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.torch_dataloader.html">pyrregular.models.torch_dataloader</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.transformer_time.html">pyrregular.models.transformer_time</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">API Reference</a></li>
+          <li class="breadcrumb-item"><a href="pyrregular.html">pyrregular</a></li>
+          <li class="breadcrumb-item"><a href="pyrregular.models.html">pyrregular.models</a></li>
+      <li class="breadcrumb-item active">pyrregular.models.summary_stats</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/_autosummary/pyrregular.models.summary_stats.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-pyrregular.models.summary_stats">
+<span id="pyrregular-models-summary-stats"></span><h1>pyrregular.models.summary_stats<a class="headerlink" href="#module-pyrregular.models.summary_stats" title="Link to this heading"></a></h1>
+<p>Summary-statistics baseline.
+Per-channel mean, standard deviation, minimum and maximum over the whole series,
+computed on observed values only, fed to a random forest. It ignores the shape of
+the series and when it was sampled: a method that does not beat it on a dataset is
+not using the series’ shape there. Not one of the paper’s models.</p>
+<p class="rubric">Module Attributes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.models.summary_stats.summary_stats_rf_pipeline" title="pyrregular.models.summary_stats.summary_stats_rf_pipeline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary_stats_rf_pipeline</span></code></a></p></td>
+<td><p>This pipeline applies SummaryStatistics → RandomForestClassifier (500 trees).</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Classes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.models.summary_stats.SummaryStatistics" title="pyrregular.models.summary_stats.SummaryStatistics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SummaryStatistics</span></code></a>()</p></td>
+<td><p>Mean, std, min and max of each channel, ignoring NaN (missing or padding).</p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py class">
+<dt class="sig sig-object py" id="pyrregular.models.summary_stats.SummaryStatistics">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pyrregular.models.summary_stats.</span></span><span class="sig-name descname"><span class="pre">SummaryStatistics</span></span><a class="reference internal" href="../../_modules/pyrregular/models/summary_stats.html#SummaryStatistics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.summary_stats.SummaryStatistics" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TransformerMixin</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseEstimator</span></code></p>
+<p>Mean, std, min and max of each channel, ignoring NaN (missing or padding).</p>
+<p>Input: X of shape (n_series, n_channels, n_timestamps), as returned by
+<cite>da.irr.to_dense()</cite>. Output: (n_series, 4 * n_channels), grouped by statistic
+(all means, then all stds, mins, maxs). A channel with no observed value in a
+series gets 0 for its four features.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.summary_stats.SummaryStatistics.fit">
+<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/summary_stats.html#SummaryStatistics.fit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.summary_stats.SummaryStatistics.fit" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.summary_stats.SummaryStatistics.transform">
+<span class="sig-name descname"><span class="pre">transform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/summary_stats.html#SummaryStatistics.transform"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.summary_stats.SummaryStatistics.transform" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pyrregular.models.summary_stats.summary_stats_rf_pipeline">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.models.summary_stats.</span></span><span class="sig-name descname"><span class="pre">summary_stats_rf_pipeline</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">Pipeline(steps=[('summarystatistics',</span> <span class="pre">SummaryStatistics()),</span>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; <span class="pre">('randomforestclassifier',</span>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; <span class="pre">RandomForestClassifier(n_estimators=500))])</span></em><a class="headerlink" href="#pyrregular.models.summary_stats.summary_stats_rf_pipeline" title="Link to this definition"></a></dt>
+<dd><p>This pipeline applies SummaryStatistics → RandomForestClassifier (500 trees).</p>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pyrregular.models.seft.html" class="btn btn-neutral float-left" title="pyrregular.models.seft" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="pyrregular.models.svm.html" class="btn btn-neutral float-right" title="pyrregular.models.svm" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+pyrregular.datasets.porto\_taxi
+===============================
+
+.. automodule:: pyrregular.datasets.porto_taxi
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      read_taxi
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      PortoTaxi
+   

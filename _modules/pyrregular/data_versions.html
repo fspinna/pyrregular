@@ -1,0 +1,300 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.data_versions &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/_modules/pyrregular/data_versions.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">pyrregular.data_versions</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pyrregular.data_versions</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Data versions and build provenance.</span>
+
+<span class="sd">A data version is a fixed commit of the Hugging Face repo, tagged ``data-vN``.</span>
+<span class="sd">Each version has its registry (file names and sha256) in</span>
+<span class="sd">``pyrregular/registry/&lt;version&gt;.txt``, so that a pyrregular release can load</span>
+<span class="sd">every version it knows: ``load_dataset(name, data_version="data-v1")``.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
+
+<span class="c1"># Oldest first; the last one is the default of this release.</span>
+<span class="n">DATA_VERSIONS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"data-v1"</span><span class="p">:</span> <span class="s2">"f416b1b432f248a73323222f2378d0e8433ca6d2"</span><span class="p">,</span>
+    <span class="s2">"data-v2"</span><span class="p">:</span> <span class="s2">"d1ec098b30f9b7d81e84407ebb76b680e1f9e8eb"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">DEFAULT_DATA_VERSION</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">DATA_VERSIONS</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="c1"># Datasets renamed in a data version: {version: {old name: new name}}.</span>
+<span class="c1"># A new name also loads from the older versions; an old name still loads from</span>
+<span class="c1"># the newer ones, with a warning.</span>
+<span class="n">RENAMED</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"data-v2"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"Mimic3"</span><span class="p">:</span> <span class="s2">"Mimic3Demo"</span><span class="p">,</span>  <span class="c1"># it is the MIMIC-III demo, not MIMIC-III</span>
+        <span class="s2">"Ais"</span><span class="p">:</span> <span class="s2">"AisVessels"</span><span class="p">,</span>
+        <span class="s2">"Taxi"</span><span class="p">:</span> <span class="s2">"PortoTaxi"</span><span class="p">,</span>  <span class="c1"># not to be confused with TDrive</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+<span class="c1"># Datasets removed in a data version: {version: {name: reason}}. They stay</span>
+<span class="c1"># available in the versions before it.</span>
+<span class="n">REMOVED</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"data-v2"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"CombinedTrajectories"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"it is a copy of the GeoLife trajectories with altered dates "</span>
+            <span class="s2">"(see GeolifeSupervised)"</span>
+        <span class="p">),</span>
+        <span class="s2">"Geolife"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"in data-v1 almost every series is a single point "</span>
+            <span class="s2">"(see GeolifeSupervised)"</span>
+        <span class="p">),</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+<span class="n">_PACKAGE_DIR</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_number</span><span class="p">(</span><span class="n">data_version</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">data_version</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"-v"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
+
+
+<div class="viewcode-block" id="resolve_data_version">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.resolve_data_version">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_data_version</span><span class="p">(</span><span class="n">data_version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The name of a known data version (``None``: the default one)."""</span>
+    <span class="k">if</span> <span class="n">data_version</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">DEFAULT_DATA_VERSION</span>
+    <span class="k">if</span> <span class="n">data_version</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">DATA_VERSIONS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Unknown data version </span><span class="si">{</span><span class="n">data_version</span><span class="si">!r}</span><span class="s2">; "</span>
+            <span class="sa">f</span><span class="s2">"this release knows: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DATA_VERSIONS</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">data_version</span></div>
+
+
+
+<div class="viewcode-block" id="registry_path">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.registry_path">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">registry_path</span><span class="p">(</span><span class="n">data_version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">_PACKAGE_DIR</span> <span class="o">/</span> <span class="s2">"registry"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">resolve_data_version</span><span class="p">(</span><span class="n">data_version</span><span class="p">)</span><span class="si">}</span><span class="s2">.txt"</span></div>
+
+
+
+<div class="viewcode-block" id="read_registry">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.read_registry">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_registry</span><span class="p">(</span><span class="n">data_version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``{file name: sha256}`` of a data version."""</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">registry_path</span><span class="p">(</span><span class="n">data_version</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span></div>
+
+
+
+<div class="viewcode-block" id="dataset_file">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.dataset_file">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">dataset_file</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">data_version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The file of a dataset in a data version.</span>
+
+<span class="sd">    ``name`` is the dataset name; an extension, if given, is ignored, because</span>
+<span class="sd">    the file format depends on the data version ("Garment", "Garment.h5" and</span>
+<span class="sd">    "Garment.nc" are the same dataset). A renamed dataset loads under both</span>
+<span class="sd">    names from every version (see ``RENAMED``).</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular.conversion_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_user_stacklevel</span>
+
+    <span class="n">data_version</span> <span class="o">=</span> <span class="n">resolve_data_version</span><span class="p">(</span><span class="n">data_version</span><span class="p">)</span>
+    <span class="n">registry</span> <span class="o">=</span> <span class="n">read_registry</span><span class="p">(</span><span class="n">data_version</span><span class="p">)</span>
+    <span class="n">stem</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\.(h5|nc)$"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">renamed_in</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">RENAMED</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">_number</span><span class="p">(</span><span class="n">renamed_in</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">_number</span><span class="p">(</span><span class="n">data_version</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">stem</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2"> is called </span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="n">stem</span><span class="p">]</span><span class="si">}</span><span class="s2"> since </span><span class="si">{</span><span class="n">renamed_in</span><span class="si">}</span><span class="s2">; "</span>
+                    <span class="s2">"the old name will stop working in a future release."</span><span class="p">,</span>
+                    <span class="ne">FutureWarning</span><span class="p">,</span>
+                    <span class="n">stacklevel</span><span class="o">=</span><span class="n">_user_stacklevel</span><span class="p">(),</span>
+                <span class="p">)</span>
+                <span class="n">stem</span> <span class="o">=</span> <span class="n">names</span><span class="p">[</span><span class="n">stem</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>  <span class="c1"># renamed later: this version still has the old name</span>
+            <span class="n">stem</span> <span class="o">=</span> <span class="p">{</span><span class="n">new</span><span class="p">:</span> <span class="n">old</span> <span class="k">for</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="ow">in</span> <span class="n">names</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">stem</span><span class="p">,</span> <span class="n">stem</span><span class="p">)</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="p">[</span><span class="n">file</span> <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">registry</span> <span class="k">if</span> <span class="n">file</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">stem</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">files</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">removed_in</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">REMOVED</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">stem</span> <span class="ow">in</span> <span class="n">names</span> <span class="ow">and</span> <span class="n">_number</span><span class="p">(</span><span class="n">removed_in</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">_number</span><span class="p">(</span><span class="n">data_version</span><span class="p">):</span>
+                <span class="n">last</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"data-v</span><span class="si">{</span><span class="n">_number</span><span class="p">(</span><span class="n">removed_in</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2"> was removed in </span><span class="si">{</span><span class="n">removed_in</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="n">stem</span><span class="p">]</span><span class="si">}</span><span class="s2">. It is "</span>
+                    <span class="sa">f</span><span class="s1">'still available with data_version="</span><span class="si">{</span><span class="n">last</span><span class="si">}</span><span class="s1">".'</span>
+                <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No dataset named </span><span class="si">{</span><span class="n">stem</span><span class="si">!r}</span><span class="s2"> in </span><span class="si">{</span><span class="n">data_version</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">files</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="next_data_version">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.next_data_version">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">next_data_version</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""The version that files built by this code belong to.</span>
+
+<span class="sd">    Published versions are frozen, so a build is always for the one after the</span>
+<span class="sd">    latest published version.</span>
+<span class="sd">    """</span>
+    <span class="n">latest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">_number</span><span class="p">(</span><span class="n">version</span><span class="p">)</span> <span class="k">for</span> <span class="n">version</span> <span class="ow">in</span> <span class="n">DATA_VERSIONS</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"data-v</span><span class="si">{</span><span class="n">latest</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_git</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+        <span class="p">[</span><span class="s2">"git"</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">],</span>
+        <span class="n">cwd</span><span class="o">=</span><span class="n">_PACKAGE_DIR</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span>
+        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="builder_commit">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.builder_commit">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">builder_commit</span><span class="p">(</span><span class="n">allow_dirty</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The git commit of the builder code.</span>
+
+<span class="sd">    A file is stamped only by committed code: with uncommitted changes in</span>
+<span class="sd">    ``pyrregular/`` or ``metadata/`` this raises, unless ``allow_dirty`` is</span>
+<span class="sd">    set (for experiments), and then the commit carries the suffix ``-dirty``.</span>
+<span class="sd">    Outside a git checkout the commit is unknown, which also needs</span>
+<span class="sd">    ``allow_dirty``.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">commit</span> <span class="o">=</span> <span class="n">_git</span><span class="p">(</span><span class="s2">"rev-parse"</span><span class="p">,</span> <span class="s2">"HEAD"</span><span class="p">)</span>
+        <span class="n">changed</span> <span class="o">=</span> <span class="n">_git</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"--porcelain"</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">,</span> <span class="s2">"pyrregular"</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CalledProcessError</span><span class="p">):</span>
+        <span class="n">commit</span><span class="p">,</span> <span class="n">changed</span> <span class="o">=</span> <span class="s2">"unknown"</span><span class="p">,</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">allow_dirty</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="s2">"Cannot find the git commit of pyrregular: datasets are built "</span>
+                <span class="s2">"from a git checkout. Pass allow_dirty=True for an experiment."</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+    <span class="k">if</span> <span class="n">changed</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">allow_dirty</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="s2">"Uncommitted changes in the builder code or metadata:</span><span class="se">\n</span><span class="s2">"</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">changed</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+                <span class="s2">"Commit them before building a dataset, or pass "</span>
+                <span class="s2">"allow_dirty=True for an experiment."</span>
+            <span class="p">)</span>
+        <span class="n">commit</span> <span class="o">+=</span> <span class="s2">"-dirty"</span>
+    <span class="k">return</span> <span class="n">commit</span></div>
+
+
+
+<div class="viewcode-block" id="build_provenance">
+<a class="viewcode-back" href="../../api/_autosummary/pyrregular.data_versions.html#pyrregular.data_versions.build_provenance">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_provenance</span><span class="p">(</span><span class="n">allow_dirty</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Attributes that say which code built a dataset file, and when."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"data_version"</span><span class="p">:</span> <span class="n">next_data_version</span><span class="p">(),</span>
+        <span class="s2">"pyrregular_version"</span><span class="p">:</span> <span class="n">__version__</span><span class="p">,</span>
+        <span class="s2">"pyrregular_commit"</span><span class="p">:</span> <span class="n">builder_commit</span><span class="p">(</span><span class="n">allow_dirty</span><span class="o">=</span><span class="n">allow_dirty</span><span class="p">),</span>
+        <span class="s2">"built_at"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">"%Y-%m-</span><span class="si">%d</span><span class="s2">T%H:%M:%SZ"</span><span class="p">),</span>
+    <span class="p">}</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

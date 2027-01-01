@@ -1,0 +1,18 @@
+pyrregular.paper
+================
+
+.. automodule:: pyrregular.paper
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      conversion
+      get_model
+      list_datasets
+      list_models
+      load
+      load_dataset
+      results
+   

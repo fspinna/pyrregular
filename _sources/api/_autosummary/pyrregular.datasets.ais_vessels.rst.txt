@@ -1,0 +1,18 @@
+pyrregular.datasets.ais\_vessels
+================================
+
+.. automodule:: pyrregular.datasets.ais_vessels
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      read_ais
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AisVessels
+   

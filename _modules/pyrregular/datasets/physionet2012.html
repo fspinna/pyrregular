@@ -96,7 +96,11 @@
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_fix_intermediate_version</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">DataArray</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataArray</span><span class="p">:</span>
-        <span class="n">mapping</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="s2">"train"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="s2">"test"</span><span class="p">}</span>
+        <span class="c1"># the protocol of the challenge: sets a and b for training, set c (the final</span>
+        <span class="c1"># hidden test set, whose outcomes were released afterwards) for testing.</span>
+        <span class="c1"># data-v1 had sets a (train) and b (test) only; the set of each record is in</span>
+        <span class="c1"># the `set` coordinate.</span>
+        <span class="n">mapping</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="s2">"train"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="s2">"train"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">:</span> <span class="s2">"test"</span><span class="p">}</span>
         <span class="n">split</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"set"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
         <span class="n">split</span> <span class="o">=</span> <span class="p">[</span><span class="n">mapping</span><span class="p">[</span><span class="n">split</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">split</span><span class="p">))]</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">assign_coords</span><span class="p">(</span><span class="n">split_default</span><span class="o">=</span><span class="p">(</span><span class="s2">"ts_id"</span><span class="p">,</span> <span class="n">split</span><span class="p">))</span>
@@ -104,136 +108,81 @@
 
 
 
-<div class="viewcode-block" id="time_str_to_seconds">
-<a class="viewcode-back" href="../../../api/_autosummary/pyrregular.datasets.physionet2012.html#pyrregular.datasets.physionet2012.time_str_to_seconds">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">time_str_to_seconds</span><span class="p">(</span><span class="n">time_str</span><span class="p">):</span>
-    <span class="n">hours</span><span class="p">,</span> <span class="n">minutes</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">time_str</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">":"</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">hours</span> <span class="o">*</span> <span class="mi">3600</span> <span class="o">+</span> <span class="n">minutes</span> <span class="o">*</span> <span class="mi">60</span></div>
+<span class="n">GENERAL_DESCRIPTORS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"RecordID"</span><span class="p">,</span> <span class="s2">"Age"</span><span class="p">,</span> <span class="s2">"Gender"</span><span class="p">,</span> <span class="s2">"Height"</span><span class="p">,</span> <span class="s2">"ICUType"</span><span class="p">]</span>
+<span class="n">OUTCOMES</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"SAPS-I"</span><span class="p">,</span> <span class="s2">"SOFA"</span><span class="p">,</span> <span class="s2">"Length_of_stay"</span><span class="p">,</span> <span class="s2">"Survival"</span><span class="p">,</span> <span class="s2">"In-hospital_death"</span><span class="p">]</span>
 
 
-
-<div class="viewcode-block" id="process_files">
-<a class="viewcode-back" href="../../../api/_autosummary/pyrregular.datasets.physionet2012.html#pyrregular.datasets.physionet2012.process_files">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_files</span><span class="p">(</span><span class="n">file_list</span><span class="p">,</span> <span class="n">set_name</span><span class="p">,</span> <span class="n">possible_columns</span><span class="p">,</span> <span class="n">general_descriptors</span><span class="p">):</span>
-    <span class="n">processed_dfs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">file_list</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_set</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">set_name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The records of one challenge set, in long format (one row per measurement)."""</span>
+    <span class="n">records</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># hidden files (the "._name" entries of archives made on macOS) are not records</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">folder</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*.txt"</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"."</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">file</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
         <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
-        <span class="c1"># if df["Time"].isna().sum() &gt; 0:</span>
-        <span class="c1">#     print(file)</span>
-        <span class="n">df</span><span class="p">[</span><span class="s2">"Count"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"Time"</span><span class="p">,</span> <span class="s2">"Parameter"</span><span class="p">])</span><span class="o">.</span><span class="n">cumcount</span><span class="p">()</span>
-        <span class="n">pivot_no_agg</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">df</span><span class="o">.</span><span class="n">pivot</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="p">[</span><span class="s2">"Time"</span><span class="p">,</span> <span class="s2">"Count"</span><span class="p">],</span> <span class="n">columns</span><span class="o">=</span><span class="s2">"Parameter"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"Value"</span><span class="p">)</span>
-            <span class="o">.</span><span class="n">reset_index</span><span class="p">()</span>
-            <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="s2">"Count"</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="n">pivot_no_agg</span><span class="p">[</span><span class="s2">"Weight"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pivot_no_agg</span><span class="p">[</span><span class="s2">"Weight"</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-        <span class="n">desired_columns</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-            <span class="nb">list</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">pivot_no_agg</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">+</span> <span class="n">possible_columns</span><span class="p">))</span>
-        <span class="p">)</span>
-        <span class="n">final_pivoted_df</span> <span class="o">=</span> <span class="n">pivot_no_agg</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">desired_columns</span><span class="p">)</span>
-        <span class="c1"># the general descriptors (first row) apply to every row of the record;</span>
-        <span class="c1"># .to_numpy(): pandas &gt;= 3 no longer broadcasts a Series across rows here</span>
-        <span class="n">final_pivoted_df</span><span class="p">[</span><span class="n">general_descriptors</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">final_pivoted_df</span><span class="p">[</span><span class="n">general_descriptors</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
-        <span class="p">)</span>
-        <span class="n">final_pivoted_df</span><span class="p">[</span><span class="s2">"set"</span><span class="p">]</span> <span class="o">=</span> <span class="n">set_name</span>
-        <span class="n">processed_dfs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">processed_dfs</span><span class="p">,</span> <span class="n">final_pivoted_df</span><span class="p">])</span>
-    <span class="k">return</span> <span class="n">processed_dfs</span></div>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"record"</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># set c has 2,403 rows with no parameter name (values between 1.6 and 4.2, 1,029</span>
+    <span class="c1"># of them equal to the albumin measured at the same time). Which measurement</span>
+    <span class="c1"># they are is not known: they are dropped.</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"Parameter"</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span>
 
+    <span class="c1"># the general descriptors are the first rows of a record (time 00:00): one</span>
+    <span class="c1"># value per record. -1 means unknown.</span>
+    <span class="n">is_descriptor</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"Parameter"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">GENERAL_DESCRIPTORS</span><span class="p">)</span>
+    <span class="n">descriptors</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">df</span><span class="p">[</span><span class="n">is_descriptor</span><span class="p">]</span>
+        <span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"record"</span><span class="p">,</span> <span class="s2">"Parameter"</span><span class="p">])[</span><span class="s2">"Value"</span><span class="p">]</span>
+        <span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">GENERAL_DESCRIPTORS</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Gender"</span><span class="p">,</span> <span class="s2">"Height"</span><span class="p">]</span>
+    <span class="n">descriptors</span><span class="p">[</span><span class="n">unknown</span><span class="p">]</span> <span class="o">=</span> <span class="n">descriptors</span><span class="p">[</span><span class="n">unknown</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+
+    <span class="c1"># everything else is a measurement</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="o">~</span><span class="n">is_descriptor</span> <span class="o">&amp;</span> <span class="n">df</span><span class="p">[</span><span class="s2">"Value"</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span>
+    <span class="c1"># 12 records (3 in set a, 7 in b, 2 in c) have no time series: after the</span>
+    <span class="c1"># descriptors they only have the weight at admission. They are dropped.</span>
+    <span class="n">admission_weight</span> <span class="o">=</span> <span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"Parameter"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"Weight"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"Time"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"00:00"</span><span class="p">)</span>
+    <span class="n">has_series</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="o">~</span><span class="n">admission_weight</span><span class="p">,</span> <span class="s2">"record"</span><span class="p">])</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">values</span><span class="p">[</span><span class="s2">"record"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">has_series</span><span class="p">)]</span>
+    <span class="c1"># a weight of -1 means unknown</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="o">~</span><span class="p">((</span><span class="n">values</span><span class="p">[</span><span class="s2">"Parameter"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"Weight"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"Value"</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">))]</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">descriptors</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"record"</span><span class="p">)</span>
+
+    <span class="n">hours_minutes</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="s2">"Time"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">":"</span><span class="p">,</span> <span class="n">expand</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">values</span><span class="p">[</span><span class="s2">"Time_ID"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hours_minutes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3600</span> <span class="o">+</span> <span class="n">hours_minutes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">60</span>
+    <span class="n">values</span><span class="p">[</span><span class="s2">"set"</span><span class="p">]</span> <span class="o">=</span> <span class="n">set_name</span>
+    <span class="k">return</span> <span class="n">values</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"Parameter"</span><span class="p">:</span> <span class="s2">"variable"</span><span class="p">,</span> <span class="s2">"Value"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">})</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span>
+        <span class="n">columns</span><span class="o">=</span><span class="s2">"record"</span>
+    <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dataset_physionet2012</span><span class="p">(</span><span class="n">filenames</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
-    <span class="n">possible_columns</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s2">"RecordID"</span><span class="p">,</span>
-        <span class="s2">"Age"</span><span class="p">,</span>
-        <span class="s2">"Gender"</span><span class="p">,</span>
-        <span class="s2">"Height"</span><span class="p">,</span>
-        <span class="s2">"ICUType"</span><span class="p">,</span>
-        <span class="s2">"Weight"</span><span class="p">,</span>
-        <span class="s2">"Albumin"</span><span class="p">,</span>
-        <span class="s2">"ALP"</span><span class="p">,</span>
-        <span class="s2">"ALT"</span><span class="p">,</span>
-        <span class="s2">"AST"</span><span class="p">,</span>
-        <span class="s2">"Bilirubin"</span><span class="p">,</span>
-        <span class="s2">"BUN"</span><span class="p">,</span>
-        <span class="s2">"Cholesterol"</span><span class="p">,</span>
-        <span class="s2">"Creatinine"</span><span class="p">,</span>
-        <span class="s2">"DiasABP"</span><span class="p">,</span>
-        <span class="s2">"FiO2"</span><span class="p">,</span>
-        <span class="s2">"GCS"</span><span class="p">,</span>
-        <span class="s2">"Glucose"</span><span class="p">,</span>
-        <span class="s2">"HCO3"</span><span class="p">,</span>
-        <span class="s2">"HCT"</span><span class="p">,</span>
-        <span class="s2">"HR"</span><span class="p">,</span>
-        <span class="s2">"K"</span><span class="p">,</span>
-        <span class="s2">"Lactate"</span><span class="p">,</span>
-        <span class="s2">"Mg"</span><span class="p">,</span>
-        <span class="s2">"MAP"</span><span class="p">,</span>
-        <span class="s2">"MechVent"</span><span class="p">,</span>
-        <span class="s2">"Na"</span><span class="p">,</span>
-        <span class="s2">"NIDiasABP"</span><span class="p">,</span>
-        <span class="s2">"NIMAP"</span><span class="p">,</span>
-        <span class="s2">"NISysABP"</span><span class="p">,</span>
-        <span class="s2">"PaCO2"</span><span class="p">,</span>
-        <span class="s2">"PaO2"</span><span class="p">,</span>
-        <span class="s2">"pH"</span><span class="p">,</span>
-        <span class="s2">"Platelets"</span><span class="p">,</span>
-        <span class="s2">"RespRate"</span><span class="p">,</span>
-        <span class="s2">"SaO2"</span><span class="p">,</span>
-        <span class="s2">"SysABP"</span><span class="p">,</span>
-        <span class="s2">"Temp"</span><span class="p">,</span>
-        <span class="s2">"TropI"</span><span class="p">,</span>
-        <span class="s2">"TropT"</span><span class="p">,</span>
-        <span class="s2">"Urine"</span><span class="p">,</span>
-        <span class="s2">"WBC"</span><span class="p">,</span>
-    <span class="p">]</span>
-    <span class="n">general_descriptors</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"RecordID"</span><span class="p">,</span> <span class="s2">"Age"</span><span class="p">,</span> <span class="s2">"Gender"</span><span class="p">,</span> <span class="s2">"Height"</span><span class="p">,</span> <span class="s2">"ICUType"</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">set_name</span> <span class="ow">in</span> <span class="n">SETS</span><span class="p">:</span>
+        <span class="n">outcomes</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">filenames</span><span class="p">[</span><span class="sa">f</span><span class="s2">"Outcomes-</span><span class="si">{</span><span class="n">set_name</span><span class="si">}</span><span class="s2">"</span><span class="p">])</span>
+        <span class="c1"># -1 means unknown. Survival (days from ICU admission to death) is left as</span>
+        <span class="c1"># it is: there -1 means that no death was recorded.</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"SAPS-I"</span><span class="p">,</span> <span class="s2">"SOFA"</span><span class="p">,</span> <span class="s2">"Length_of_stay"</span><span class="p">]</span>
+        <span class="n">outcomes</span><span class="p">[</span><span class="n">unknown</span><span class="p">]</span> <span class="o">=</span> <span class="n">outcomes</span><span class="p">[</span><span class="n">unknown</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">_read_set</span><span class="p">(</span><span class="n">filenames</span><span class="p">[</span><span class="sa">f</span><span class="s2">"set-</span><span class="si">{</span><span class="n">set_name</span><span class="si">}</span><span class="s2">"</span><span class="p">],</span> <span class="n">set_name</span><span class="p">)</span>
+        <span class="k">yield</span> <span class="n">values</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">outcomes</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"RecordID"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"RecordID"</span><span class="p">)</span>
 
-    <span class="n">static_columns</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s2">"Age"</span><span class="p">,</span>
-        <span class="s2">"Gender"</span><span class="p">,</span>
-        <span class="s2">"Height"</span><span class="p">,</span>
-        <span class="s2">"ICUType"</span><span class="p">,</span>
-        <span class="s2">"SAPS-I"</span><span class="p">,</span>
-        <span class="s2">"SOFA"</span><span class="p">,</span>
-        <span class="s2">"Length_of_stay"</span><span class="p">,</span>
-        <span class="s2">"Survival"</span><span class="p">,</span>
-        <span class="s2">"In-hospital_death"</span><span class="p">,</span>
-    <span class="p">]</span>
 
-    <span class="n">set_a_files</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">([</span><span class="n">file</span> <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">[</span><span class="s2">"set-a"</span><span class="p">]</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*.txt"</span><span class="p">)])</span>
-    <span class="n">set_b_files</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-        <span class="p">[</span><span class="n">file</span> <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">filenames</span><span class="p">[</span><span class="s2">"set-b"</span><span class="p">]</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*.txt"</span><span class="p">)</span> <span class="k">if</span> <span class="n">file</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="s2">"143656.txt"</span><span class="p">]</span>
-    <span class="p">)</span>
-    <span class="c1"># "143656.txt" is an emtpy record, containing only patient information and no measurements</span>
-
-    <span class="n">outcomes</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
-        <span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">filenames</span><span class="p">[</span><span class="s2">"Outcomes-a"</span><span class="p">]),</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">filenames</span><span class="p">[</span><span class="s2">"Outcomes-b"</span><span class="p">])]</span>
-    <span class="p">)</span>
-
-    <span class="n">dfs_a</span> <span class="o">=</span> <span class="n">process_files</span><span class="p">(</span><span class="n">set_a_files</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="n">possible_columns</span><span class="p">,</span> <span class="n">general_descriptors</span><span class="p">)</span>
-    <span class="n">dfs_b</span> <span class="o">=</span> <span class="n">process_files</span><span class="p">(</span><span class="n">set_b_files</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="n">possible_columns</span><span class="p">,</span> <span class="n">general_descriptors</span><span class="p">)</span>
-    <span class="n">dfs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">dfs_a</span><span class="p">,</span> <span class="n">dfs_b</span><span class="p">])</span>
-    <span class="n">dfs</span> <span class="o">=</span> <span class="n">dfs</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">outcomes</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"RecordID"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"RecordID"</span><span class="p">)</span>
-    <span class="n">dfs</span><span class="p">[</span><span class="s2">"Time_ID"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dfs</span><span class="p">[</span><span class="s2">"Time"</span><span class="p">]</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">time_str_to_seconds</span><span class="p">)</span>
-    <span class="n">dfs_melted</span> <span class="o">=</span> <span class="n">dfs</span><span class="o">.</span><span class="n">melt</span><span class="p">(</span>
-        <span class="n">id_vars</span><span class="o">=</span><span class="n">static_columns</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"Time_ID"</span><span class="p">,</span> <span class="s2">"Time"</span><span class="p">,</span> <span class="s2">"RecordID"</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"set"</span><span class="p">]</span>
-    <span class="p">)</span>
-    <span class="n">dfs_melted</span> <span class="o">=</span> <span class="n">dfs_melted</span><span class="p">[</span><span class="n">dfs_melted</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">dfs_melted</span><span class="p">)):</span>
-        <span class="k">yield</span> <span class="n">dfs_melted</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s2">"records"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">SETS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="read_physionet2012">
 <a class="viewcode-back" href="../../../api/_autosummary/pyrregular.datasets.physionet2012.html#pyrregular.datasets.physionet2012.read_physionet2012">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">read_physionet2012</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-    <span class="n">attrs</span> <span class="o">=</span> <span class="n">load_yaml</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"physionet2012/attrs.yml"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_physionet2012</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">folder</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"physionet2012"</span>
+    <span class="n">attrs</span> <span class="o">=</span> <span class="n">load_yaml</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"attrs.yml"</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">read_csv</span><span class="p">(</span>
         <span class="n">filenames</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"set-a"</span><span class="p">:</span> <span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"physionet2012/set-a"</span><span class="p">,</span>
-            <span class="s2">"set-b"</span><span class="p">:</span> <span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"physionet2012/set-b"</span><span class="p">,</span>
-            <span class="s2">"Outcomes-a"</span><span class="p">:</span> <span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"physionet2012/Outcomes-a.txt"</span><span class="p">,</span>
-            <span class="s2">"Outcomes-b"</span><span class="p">:</span> <span class="n">data_original_folder</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"physionet2012/Outcomes-b.txt"</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">{</span><span class="sa">f</span><span class="s2">"set-</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">folder</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"set-</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SETS</span><span class="p">},</span>
+            <span class="o">**</span><span class="p">{</span><span class="sa">f</span><span class="s2">"Outcomes-</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">folder</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"Outcomes-</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">.txt"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SETS</span><span class="p">},</span>
         <span class="p">},</span>
         <span class="n">ts_id</span><span class="o">=</span><span class="s2">"RecordID"</span><span class="p">,</span>
         <span class="n">time_id</span><span class="o">=</span><span class="s2">"Time_ID"</span><span class="p">,</span>

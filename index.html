@@ -136,7 +136,7 @@ including the 12 classifiers evaluated in the paper.</p></li>
 <p>If you want to see all the datasets available, you can use the <code class="docutils literal notranslate"><span class="pre">list_datasets</span></code> function:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_datasets</span>
 
-<span class="n">df</span> <span class="o">=</span> <span class="n">list_datasets</span><span class="p">()</span>
+<span class="n">names</span> <span class="o">=</span> <span class="n">list_datasets</span><span class="p">()</span>  <span class="c1"># ["Abf", "Ais", ...]</span>
 </pre></div>
 </div>
 </section>
@@ -145,7 +145,7 @@ including the 12 classifiers evaluated in the paper.</p></li>
 <p>To load a dataset, you can use the <code class="docutils literal notranslate"><span class="pre">load_dataset</span></code> function. For example, to load the “Garment” dataset, you can do:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
 
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment.h5"</span><span class="p">)</span>
+<span class="n">da</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment"</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
 </pre></div>
 </div>
 <p>The dataset is saved in the default os cache directory, which can be found with:</p>
@@ -155,9 +155,14 @@ including the 12 classifiers evaluated in the paper.</p></li>
 </pre></div>
 </div>
 <p>The repository is hosted at: https://huggingface.co/datasets/splandi/pyrregular/</p>
-<p>The datasets are versioned: each pyrregular release downloads a fixed version of the files,
-tagged on Hugging Face (currently <a class="reference external" href="https://huggingface.co/datasets/splandi/pyrregular/tree/data-v1"><code class="docutils literal notranslate"><span class="pre">data-v1</span></code></a>).
-To use the data of an older release, install that release (e.g. <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;pyrregular==0.3.1&quot;</span></code>).</p>
+<p>The datasets are versioned: a data version is a tag on Hugging Face
+(<a class="reference external" href="https://huggingface.co/datasets/splandi/pyrregular/tree/data-v1"><code class="docutils literal notranslate"><span class="pre">data-v1</span></code></a>,
+<a class="reference external" href="https://huggingface.co/datasets/splandi/pyrregular/tree/data-v2"><code class="docutils literal notranslate"><span class="pre">data-v2</span></code></a>). <code class="docutils literal notranslate"><span class="pre">load_dataset</span></code> loads the latest
+version known to the installed release (<code class="docutils literal notranslate"><span class="pre">data-v2</span></code> from pyrregular 0.5.0); pass <code class="docutils literal notranslate"><span class="pre">data_version</span></code> to choose one:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">da</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment"</span><span class="p">,</span> <span class="n">data_version</span><span class="o">=</span><span class="s2">"data-v1"</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+</pre></div>
+</div>
+<p>The results of the pyrregular paper were obtained on <code class="docutils literal notranslate"><span class="pre">data-v1</span></code>: see <a class="reference internal" href="#reproducing-the-paper"><span class="xref myst">Reproducing the paper</span></a>.</p>
 </section>
 <section id="downstream-tasks">
 <h2>Downstream tasks<a class="headerlink" href="#downstream-tasks" title="Link to this heading"></a></h2>
@@ -166,9 +171,9 @@ To use the data of an older release, install that release (e.g. <code class="doc
 <p>To use the dataset for classification, you can just “densify” it:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dataset</span>
 
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment.h5"</span><span class="p">)</span>
-<span class="n">X</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span>
-<span class="n">y</span><span class="p">,</span> <span class="n">split</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">get_task_target_and_split</span><span class="p">()</span>
+<span class="n">da</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment"</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+<span class="n">X</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span>
+<span class="n">y</span><span class="p">,</span> <span class="n">split</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">get_task_target_and_split</span><span class="p">()</span>
 
 <span class="n">X_train</span><span class="p">,</span> <span class="n">X_test</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">split</span> <span class="o">!=</span> <span class="s2">"test"</span><span class="p">],</span> <span class="n">X</span><span class="p">[</span><span class="n">split</span> <span class="o">==</span> <span class="s2">"test"</span><span class="p">]</span>
 <span class="n">y_train</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">split</span> <span class="o">!=</span> <span class="s2">"test"</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">split</span> <span class="o">==</span> <span class="s2">"test"</span><span class="p">]</span>
@@ -270,21 +275,146 @@ To use the data of an older release, install that release (e.g. <code class="doc
 <td><p>distance-based with dynamic time warping</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tslearn</span></code></p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skorch</span></code></p></td>
+<td><p>Shukla &amp; Marlin (2021)</p></td>
+<td><p><strong>mtand</strong></p></td>
+<td><p>time-aware multi-time attention network (mTAND-Enc)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skorch</span></code></p></td>
+<td><p>Horn et al. (2020)</p></td>
+<td><p><strong>seft</strong></p></td>
+<td><p>time-aware set function with attention (SeFT-Attn)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skorch</span></code></p></td>
+<td><p>Shukla &amp; Marlin (2019)</p></td>
+<td><p><strong>ipnet</strong></p></td>
+<td><p>time-aware interpolation-prediction network</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skorch</span></code></p></td>
+<td><p>Che et al. (2018)</p></td>
+<td><p><strong>grud_time</strong></p></td>
+<td><p>gated recurrent unit with decay on the real timestamps</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">skorch</span></code></p></td>
+<td><p>Vaswani et al. (2017)</p></td>
+<td><p><strong>transformer_time</strong></p></td>
+<td><p>Transformer encoder with a continuous-time encoding</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">skorch</span></code></p></td>
+<td><p>Che et al. (2018)</p></td>
+<td><p><strong>gru_simple</strong></p></td>
+<td><p>GRU on values, mask and time since the last observation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">torch</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scikit-learn</span></code></p></td>
+<td><p></p></td>
+<td><p><strong>summary_stats</strong></p></td>
+<td><p>per-signal mean, std, min, max + random forest baseline</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scikit-learn</span></code></p></td>
+<td><p></p></td>
+<td><p><strong>sampling_stats</strong></p></td>
+<td><p>statistics of when each signal is observed + random forest baseline</p></td>
+<td><p>none</p></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Notes</strong></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">iborf</span></code> is in <code class="docutils literal notranslate"><span class="pre">pyrregular.models.borf</span></code> (<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pyrregular.models.borf</span> <span class="pre">import</span> <span class="pre">iborf_pipeline</span></code>) and uses the
-timestamps: give it <code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">_</span> <span class="pre">=</span> <span class="pre">df.irr.to_dense(concatenate_time=True,</span> <span class="pre">normalize_time=True)</span></code>.</p></li>
+timestamps: give it <code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">_</span> <span class="pre">=</span> <span class="pre">da.irr.to_dense(concatenate_time=True,</span> <span class="pre">normalize_time=True)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mtand</span></code>, <code class="docutils literal notranslate"><span class="pre">seft</span></code>, <code class="docutils literal notranslate"><span class="pre">ipnet</span></code>, <code class="docutils literal notranslate"><span class="pre">grud_time</span></code>, <code class="docutils literal notranslate"><span class="pre">transformer_time</span></code> and <code class="docutils literal notranslate"><span class="pre">gru_simple</span></code> use the real timestamps: give them
+<code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">_</span> <span class="pre">=</span> <span class="pre">da.irr.to_dense(concatenate_time=True)</span></code> (they rescale the times themselves). Each is in the
+module of the same name (e.g. <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pyrregular.models.mtand</span> <span class="pre">import</span> <span class="pre">mtand_pipeline</span></code>). They share the
+same training defaults (batch size 32, up to 1000 epochs, early stopping with patience 50, Adam with
+learning rate 0.001) and are not tuned per dataset. <code class="docutils literal notranslate"><span class="pre">grud_time</span></code> is the same model as <code class="docutils literal notranslate"><span class="pre">grud</span></code>, but
+measures the time since each observation on the real timestamps instead of in steps.
+Each one is also a plain torch module: <code class="docutils literal notranslate"><span class="pre">clf.fit_scaling(X_train)</span></code>, <code class="docutils literal notranslate"><span class="pre">x,</span> <span class="pre">t</span> <span class="pre">=</span> <span class="pre">clf.to_tensors(X_train)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">module</span> <span class="pre">=</span> <span class="pre">clf.build_module(n_classes)</span></code> give you the tensors and the network to train with your own loop.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">summary_stats</span></code> (<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pyrregular.models.summary_stats</span> <span class="pre">import</span> <span class="pre">summary_stats_rf_pipeline</span></code>) is a
+simple baseline: if a method does not beat it on a dataset, that dataset does not test the shape
+of the series.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sampling_stats</span></code> (<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pyrregular.models.sampling_stats</span> <span class="pre">import</span> <span class="pre">sampling_stats_rf_pipeline</span></code>) is the
+companion baseline: it never looks at the values, only at when each signal is observed (give it
+<code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">_</span> <span class="pre">=</span> <span class="pre">da.irr.to_dense(concatenate_time=True)</span></code>). Together the two baselines show whether a dataset
+can be solved from the values, from the sampling pattern, or from neither.</p></li>
+<li><p><strong>Time as a channel.</strong> The pipelines that take only the values (<code class="docutils literal notranslate"><span class="pre">lgbm</span></code>, <code class="docutils literal notranslate"><span class="pre">rocket</span></code>, <code class="docutils literal notranslate"><span class="pre">rifc</span></code>, <code class="docutils literal notranslate"><span class="pre">borf</span></code>, <code class="docutils literal notranslate"><span class="pre">knn</span></code>,
+<code class="docutils literal notranslate"><span class="pre">svm</span></code>, <code class="docutils literal notranslate"><span class="pre">summary_stats</span></code>) accept any number of channels, so each has a time-aware version at no cost: give
+it the timestamps as one more channel, with <code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">_</span> <span class="pre">=</span> <span class="pre">da.irr.to_dense(concatenate_time=True,</span> <span class="pre">normalize_time=True)</span></code>.
+The model then treats the time like any other signal. <code class="docutils literal notranslate"><span class="pre">normalize_time=True</span></code> puts the times of each series
+between 0 and 1; without it the channel holds the raw times (seconds for dates), which keeps the duration
+of the series but has a very different scale from the values.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">raindrop</span></code> also needs <code class="docutils literal notranslate"><span class="pre">torch-scatter</span></code>, built for your torch/CUDA version
 (see the <a class="reference external" href="https://github.com/rusty1s/pytorch_scatter#installation">PyG install instructions</a>).</p></li>
-<li><p>To reproduce the paper, <code class="docutils literal notranslate"><span class="pre">list_paper_models()</span></code> lists its 12 models and
-<code class="docutils literal notranslate"><span class="pre">pyrregular.models.get_paper_model(name)</span></code> returns a fresh copy of each pipeline. The paper’s BORF
+<li><p>To reproduce the paper, see <a class="reference internal" href="#reproducing-the-paper"><span class="xref myst">Reproducing the paper</span></a>. The paper’s BORF
 is the aeon implementation (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;pyrregular[aeon]&quot;</span></code>).</p></li>
 <li><p>These pipelines wrap fast-moving third-party libraries. They are tested weekly against the latest
 versions, but an upstream release can break one between pyrregular releases; to reproduce the paper
 results exactly, pin the library versions.</p></li>
 </ul>
+</section>
+<section id="reproducing-the-paper">
+<h3>Reproducing the paper<a class="headerlink" href="#reproducing-the-paper" title="Link to this heading"></a></h3>
+<p>The paper evaluates 12 classifiers on 34 datasets. <code class="docutils literal notranslate"><span class="pre">pyrregular.paper</span></code> gives that benchmark as it was run,
+whatever the defaults of the release you have installed: the datasets come from <code class="docutils literal notranslate"><span class="pre">data-v1</span></code>, with the names and
+the train/test split of the paper, and each model gets the input it got in the paper (the values only, or,
+for NCDE, the values plus the normalised time as the last channel).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyrregular</span><span class="w"> </span><span class="kn">import</span> <span class="n">paper</span>
+
+<span class="n">paper</span><span class="o">.</span><span class="n">list_datasets</span><span class="p">()</span>   <span class="c1"># the 34 datasets</span>
+<span class="n">paper</span><span class="o">.</span><span class="n">list_models</span><span class="p">()</span>     <span class="c1"># the 12 models</span>
+
+<span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">paper</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"Garment"</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"ROCKET"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">paper</span><span class="o">.</span><span class="n">get_model</span><span class="p">(</span><span class="s2">"ROCKET"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span><span class="p">)</span>
+
+<span class="n">paper</span><span class="o">.</span><span class="n">results</span><span class="p">(</span><span class="s2">"accuracy"</span><span class="p">)</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">"Garment"</span><span class="p">,</span> <span class="s2">"ROCKET"</span><span class="p">]</span>   <span class="c1"># the number in the paper</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">paper.results(metric,</span> <span class="pre">statistic)</span></code> returns the tables of the paper as DataFrames (one row per dataset, one
+column per model; <code class="docutils literal notranslate"><span class="pre">statistic</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;std&quot;</span></code> over the runs).</p>
+</section>
+<section id="why-your-results-can-differ-from-the-paper">
+<h3>Why your results can differ from the paper<a class="headerlink" href="#why-your-results-can-differ-from-the-paper" title="Link to this heading"></a></h3>
+<p>Much has changed since the experiments of the paper, in the data and in the models. If you run a model
+with the defaults of this release and compare it with the tables of the paper, expect differences.
+<code class="docutils literal notranslate"><span class="pre">pyrregular.paper</span></code> removes the ones that come from the data; the ones that come from the models remain.</p>
+<p><strong>The data.</strong> The paper used <code class="docutils literal notranslate"><span class="pre">data-v1</span></code>; the default is now <code class="docutils literal notranslate"><span class="pre">data-v2</span></code>, where every dataset was rebuilt from
+its source. For most datasets the values are the same. These are not:</p>
+<ul class="simple">
+<li><p><em>Pamap2</em>: the train/test split is by subject (subjects 106 and 108 are the test set), so no subject is
+on both sides, and values lost when a sensor dropped out are stored as missing instead of being dropped.</p></li>
+<li><p><em>Physionet2012</em>: it has the three sets of the challenge (11,988 patients), with sets A and B as training
+set and set C as test set. Values coded as -1 (unknown) are missing values.</p></li>
+<li><p><em>Abf</em>: the times are the generated ones, between 0 and 1. In <code class="docutils literal notranslate"><span class="pre">data-v1</span></code> they were multiplied by 10^8 and
+truncated, which made some of them coincide.</p></li>
+<li><p><em>Garment</em>, <em>Seabirds</em>, <em>AisVessels</em>: the times are in UTC, so they move by a constant (1, 3 and 4 hours).
+<em>Animals</em>, <em>Vehicles</em>: the time is a number that starts at 0 in each trajectory, not a date.</p></li>
+<li><p><em>Mimic3</em>, <em>Ais</em> and <em>Taxi</em> are now <code class="docutils literal notranslate"><span class="pre">Mimic3Demo</span></code>, <code class="docutils literal notranslate"><span class="pre">AisVessels</span></code> and <code class="docutils literal notranslate"><span class="pre">PortoTaxi</span></code>.</p></li>
+</ul>
+<p><strong>The inputs.</strong> The models of the paper were given the values only, except NCDE, which also got the
+normalised time. In this release <code class="docutils literal notranslate"><span class="pre">to_dense</span></code> returns numeric times as they are (before, they were
+multiplied by <code class="docutils literal notranslate"><span class="pre">1e-9</span></code>), which changes the time channel of the models that use it, unless the time is
+normalised.</p>
+<p><strong>The models.</strong></p>
+<ul class="simple">
+<li><p><em>Library versions.</em> The experiments ran between 2024 and 2025 on several machines and environments, and
+the model libraries (pypots, sktime, lightgbm, scikit-learn, aeon) changed in the meantime. There is no
+single environment that reproduces every number, and the pipelines here follow the current versions.</p></li>
+<li><p><em>Randomness.</em> Most models have a random component and the pipelines do not fix a seed. The paper reports
+the mean over several runs; a single run falls around it (see <code class="docutils literal notranslate"><span class="pre">paper.results(metric,</span> <span class="pre">&quot;std&quot;)</span></code>).</p></li>
+<li><p><em>BORF.</em> The paper used the aeon implementation (<code class="docutils literal notranslate"><span class="pre">paper.get_model(&quot;BORF&quot;)</span></code>); <code class="docutils literal notranslate"><span class="pre">borf_pipeline</span></code> uses
+<code class="docutils literal notranslate"><span class="pre">fast-borf</span></code>.</p></li>
+<li><p><em>Hardware.</em> The neural models are not deterministic across devices and library builds.</p></li>
+</ul>
+<p>A deterministic model on the paper’s data gives the paper’s number: <code class="docutils literal notranslate"><span class="pre">LGBM</span></code> on Garment, Animals, Vehicles
+and JapaneseVowels matches the tables to the fourth decimal with current libraries.</p>
 </section>
 <section id="regression">
 <h3>Regression<a class="headerlink" href="#regression" title="Link to this heading"></a></h3>
@@ -294,9 +424,9 @@ results exactly, pin the library versions.</p></li>
 <span class="kn">from</span><span class="w"> </span><span class="nn">aeon.transformations.collection.dictionary_based</span><span class="w"> </span><span class="kn">import</span> <span class="n">BORF</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LassoCV</span>
 
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment.h5"</span><span class="p">)</span>
-<span class="n">X</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span>
-<span class="n">y</span><span class="p">,</span> <span class="n">split</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">get_task_target_and_split</span><span class="p">(</span><span class="s2">"regression"</span><span class="p">)</span>
+<span class="n">da</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="s2">"Garment"</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+<span class="n">X</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span>
+<span class="n">y</span><span class="p">,</span> <span class="n">split</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">irr</span><span class="o">.</span><span class="n">get_task_target_and_split</span><span class="p">(</span><span class="s2">"regression"</span><span class="p">)</span>
 
 <span class="n">X_train</span><span class="p">,</span> <span class="n">X_test</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">split</span> <span class="o">!=</span> <span class="s2">"test"</span><span class="p">],</span> <span class="n">X</span><span class="p">[</span><span class="n">split</span> <span class="o">==</span> <span class="s2">"test"</span><span class="p">]</span>
 <span class="n">y_train</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">split</span> <span class="o">!=</span> <span class="s2">"test"</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">split</span> <span class="o">==</span> <span class="s2">"test"</span><span class="p">]</span>
@@ -334,7 +464,7 @@ results exactly, pin the library versions.</p></li>
 <tr class="row-odd"><td><p>AllGestureWiimoteZ</p></td>
 <td><p>Guna et al., 2014</p></td>
 </tr>
-<tr class="row-even"><td><p>Animals</p></td>
+<tr class="row-even"><td><p>Animal Trajectories (Starkey Project)</p></td>
 <td><p>Ferrero et al., 2018</p></td>
 </tr>
 <tr class="row-odd"><td><p>AsphaltObstaclesCoordinates</p></td>
@@ -358,7 +488,7 @@ results exactly, pin the library versions.</p></li>
 <tr class="row-odd"><td><p>DodgerLoopWeekend</p></td>
 <td><p>Ihler et al., 2006</p></td>
 </tr>
-<tr class="row-even"><td><p>Geolife</p></td>
+<tr class="row-even"><td><p>Geolife Supervised</p></td>
 <td><p>Zheng et al., 2009; Zheng et al., 2008; Zheng et al., 2010</p></td>
 </tr>
 <tr class="row-odd"><td><p>GestureMidAirD1</p></td>
@@ -391,7 +521,7 @@ results exactly, pin the library versions.</p></li>
 <tr class="row-even"><td><p>MelbournePedestrian</p></td>
 <td><p>City of Melbourne, 2019</p></td>
 </tr>
-<tr class="row-odd"><td><p>MIMIC-III Clinical Database (Demo)</p></td>
+<tr class="row-odd"><td><p>MIMIC-III Clinical Database Demo</p></td>
 <td><p>Johnson et al., 2016; Johnson et al., 2019; Goldberger et al., 2000</p></td>
 </tr>
 <tr class="row-even"><td><p>PAMAP2 Physical Activity Monitoring</p></td>
@@ -409,19 +539,25 @@ results exactly, pin the library versions.</p></li>
 <tr class="row-even"><td><p>PLAID</p></td>
 <td><p>Gao et al., 2014</p></td>
 </tr>
-<tr class="row-odd"><td><p>Productivity Prediction of Garment Employees</p></td>
-<td><p>Imran et al., 2021</p></td>
-</tr>
-<tr class="row-even"><td><p>ShakeGestureWiimoteZ</p></td>
-<td><p>Guna et al., 2014</p></td>
-</tr>
-<tr class="row-odd"><td><p>SpokenArabicDigits</p></td>
-<td><p>Hammami &amp; Bedda, 2010</p></td>
-</tr>
-<tr class="row-even"><td><p>Taxi</p></td>
+<tr class="row-odd"><td><p>Porto Taxi Service Trajectories (ECML/PKDD 2015 Challenge)</p></td>
 <td><p>Moreira-Matias et al., 2013</p></td>
 </tr>
-<tr class="row-odd"><td><p>Vehicles</p></td>
+<tr class="row-even"><td><p>Productivity Prediction of Garment Employees</p></td>
+<td><p>Imran et al., 2021</p></td>
+</tr>
+<tr class="row-odd"><td><p>ShakeGestureWiimoteZ</p></td>
+<td><p>Guna et al., 2014</p></td>
+</tr>
+<tr class="row-even"><td><p>SpokenArabicDigits</p></td>
+<td><p>Hammami &amp; Bedda, 2010</p></td>
+</tr>
+<tr class="row-odd"><td><p>T-Drive</p></td>
+<td><p>Yuan et al., 2011; Yuan et al., 2010</p></td>
+</tr>
+<tr class="row-even"><td><p>Terrestrial vessel automatic identification system (AIS)</p></td>
+<td><p>Grgičević, 2023</p></td>
+</tr>
+<tr class="row-odd"><td><p>Vehicle Trajectories (Chorochronos Archive)</p></td>
 <td><p>Chorochronos Archive, 2019</p></td>
 </tr>
 </tbody>
@@ -445,14 +581,15 @@ results exactly, pin the library versions.</p></li>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/quick_start.html">Quick Start</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/quick_start.html#List-available-datasets">List available datasets</a></li>
-<li class="toctree-l2"><a class="reference internal" href="notebooks/quick_start.html#Loading-the-dataset-from-the-online-repository">Loading the dataset from the online repository</a></li>
+<li class="toctree-l2"><a class="reference internal" href="notebooks/quick_start.html#Loading-a-dataset-from-the-online-repository">Loading a dataset from the online repository</a></li>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/quick_start.html#Data-Handling-and-Plotting">Data Handling and Plotting</a></li>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/quick_start.html#Downstream-Tasks">Downstream Tasks</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="notebooks/quick_start.html#Train-test-split">Train-test split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notebooks/quick_start.html#Classification">Classification</a></li>
-<li class="toctree-l3"><a class="reference internal" href="notebooks/quick_start.html#Regression-(work-in-progress)">Regression (work in progress)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notebooks/quick_start.html#Regression">Regression</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="notebooks/quick_start.html#Saving-and-loading">Saving and loading</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks/dataset_conversion.html">Convert your Dataset</a><ul>
@@ -469,14 +606,18 @@ results exactly, pin the library versions.</p></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.backend.html">pyrregular.backend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.data_versions.html">pyrregular.data_versions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.datasets.html">pyrregular.datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.describe.html">pyrregular.describe</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.dev.html">pyrregular.dev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.io_utils.html">pyrregular.io_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.ragged.html">pyrregular.ragged</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.task_configs.html">pyrregular.task_configs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/_autosummary/pyrregular.wrappers.html">pyrregular.wrappers</a></li>
 </ul>

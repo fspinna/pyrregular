@@ -53,23 +53,22 @@
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
 <li class="toctree-l3 current"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.abf.html">pyrregular.datasets.abf</a></li>
-<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.ais.html">pyrregular.datasets.ais</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.ais_vessels.html">pyrregular.datasets.ais_vessels</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.animals.html">pyrregular.datasets.animals</a></li>
-<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.combined_trajectories.html">pyrregular.datasets.combined_trajectories</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.garment.html">pyrregular.datasets.garment</a></li>
-<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.geolife.html">pyrregular.datasets.geolife</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.geolife_supervised.html">pyrregular.datasets.geolife_supervised</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.ldfpa.html">pyrregular.datasets.ldfpa</a></li>
-<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.mimic3.html">pyrregular.datasets.mimic3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.mimic3_demo.html">pyrregular.datasets.mimic3_demo</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.pamap2.html">pyrregular.datasets.pamap2</a></li>
 <li class="toctree-l4 current"><a class="current reference internal" href="#">pyrregular.datasets.physionet2012</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.physionet2019.html">pyrregular.datasets.physionet2019</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.porto_taxi.html">pyrregular.datasets.porto_taxi</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.seabirds.html">pyrregular.datasets.seabirds</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.t_drive.html">pyrregular.datasets.t_drive</a></li>
-<li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.taxi.html">pyrregular.datasets.taxi</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pyrregular.datasets.vehicles.html">pyrregular.datasets.vehicles</a></li>
 </ul>
 </li>
@@ -77,8 +76,11 @@
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
 </ul>
@@ -119,13 +121,7 @@
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.datasets.physionet2012.process_files" title="pyrregular.datasets.physionet2012.process_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_files</span></code></a>(file_list, set_name, ...)</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.datasets.physionet2012.read_physionet2012" title="pyrregular.datasets.physionet2012.read_physionet2012"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_physionet2012</span></code></a>([verbose])</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.datasets.physionet2012.time_str_to_seconds" title="pyrregular.datasets.physionet2012.time_str_to_seconds"><code class="xref py py-obj docutils literal notranslate"><span class="pre">time_str_to_seconds</span></code></a>(time_str)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.datasets.physionet2012.read_physionet2012" title="pyrregular.datasets.physionet2012.read_physionet2012"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_physionet2012</span></code></a>([verbose, folder])</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -150,18 +146,8 @@
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pyrregular.datasets.physionet2012.process_files">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.datasets.physionet2012.</span></span><span class="sig-name descname"><span class="pre">process_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">set_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">possible_columns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">general_descriptors</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/datasets/physionet2012.html#process_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.datasets.physionet2012.process_files" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="pyrregular.datasets.physionet2012.read_physionet2012">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.datasets.physionet2012.</span></span><span class="sig-name descname"><span class="pre">read_physionet2012</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/datasets/physionet2012.html#read_physionet2012"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.datasets.physionet2012.read_physionet2012" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="pyrregular.datasets.physionet2012.time_str_to_seconds">
-<span class="sig-prename descclassname"><span class="pre">pyrregular.datasets.physionet2012.</span></span><span class="sig-name descname"><span class="pre">time_str_to_seconds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/datasets/physionet2012.html#time_str_to_seconds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.datasets.physionet2012.time_str_to_seconds" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">pyrregular.datasets.physionet2012.</span></span><span class="sig-name descname"><span class="pre">read_physionet2012</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/datasets/physionet2012.html#read_physionet2012"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.datasets.physionet2012.read_physionet2012" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 </section>

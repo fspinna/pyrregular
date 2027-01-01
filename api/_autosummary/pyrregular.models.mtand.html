@@ -1,0 +1,343 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyrregular.models.mtand &mdash; Pyrregular</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+    <link rel="canonical" href="https://fspinna.github.io/pyrregular/api/_autosummary/pyrregular.models.mtand.html" />
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="pyrregular.models.ncde" href="pyrregular.models.ncde.html" />
+    <link rel="prev" title="pyrregular.models.lgbm" href="pyrregular.models.lgbm.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            pyrregular
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/quick_start.html">Quick Start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/dataset_conversion.html">Convert your Dataset</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="pyrregular.html">pyrregular</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.accessor.html">pyrregular.accessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.backend.html">pyrregular.backend</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.conversion_utils.html">pyrregular.conversion_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_utils.html">pyrregular.data_utils</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.data_versions.html">pyrregular.data_versions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dataset_card.html">pyrregular.dataset_card</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.datasets.html">pyrregular.datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.describe.html">pyrregular.describe</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.dev.html">pyrregular.dev</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.io_utils.html">pyrregular.io_utils</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="pyrregular.models.html">pyrregular.models</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.html#pyrregular.models.get_paper_model"><code class="docutils literal notranslate"><span class="pre">get_paper_model()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.html#pyrregular.models.list_paper_models"><code class="docutils literal notranslate"><span class="pre">list_paper_models()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.aeon_borf.html">pyrregular.models.aeon_borf</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.borf.html">pyrregular.models.borf</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.brits.html">pyrregular.models.brits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.gru_simple.html">pyrregular.models.gru_simple</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.grud.html">pyrregular.models.grud</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.grud_time.html">pyrregular.models.grud_time</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ipnet.html">pyrregular.models.ipnet</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.knn.html">pyrregular.models.knn</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.lgbm.html">pyrregular.models.lgbm</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">pyrregular.models.mtand</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ncde.html">pyrregular.models.ncde</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.nodes.html">pyrregular.models.nodes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.raindrop.html">pyrregular.models.raindrop</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.ridge_cv.html">pyrregular.models.ridge_cv</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.rifc.html">pyrregular.models.rifc</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.rocket.html">pyrregular.models.rocket</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.saits.html">pyrregular.models.saits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.sampling_stats.html">pyrregular.models.sampling_stats</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.seft.html">pyrregular.models.seft</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.summary_stats.html">pyrregular.models.summary_stats</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.svm.html">pyrregular.models.svm</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.timesnet.html">pyrregular.models.timesnet</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.torch_dataloader.html">pyrregular.models.torch_dataloader</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pyrregular.models.transformer_time.html">pyrregular.models.transformer_time</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.paper.html">pyrregular.paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.ragged.html">pyrregular.ragged</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.reader_interface.html">pyrregular.reader_interface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.repository.html">pyrregular.repository</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.task_configs.html">pyrregular.task_configs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.uea_ucr_datasets.html">pyrregular.uea_ucr_datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pyrregular.wrappers.html">pyrregular.wrappers</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">pyrregular</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">API Reference</a></li>
+          <li class="breadcrumb-item"><a href="pyrregular.html">pyrregular</a></li>
+          <li class="breadcrumb-item"><a href="pyrregular.models.html">pyrregular.models</a></li>
+      <li class="breadcrumb-item active">pyrregular.models.mtand</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/api/_autosummary/pyrregular.models.mtand.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-pyrregular.models.mtand">
+<span id="pyrregular-models-mtand"></span><h1>pyrregular.models.mtand<a class="headerlink" href="#module-pyrregular.models.mtand" title="Link to this heading"></a></h1>
+<p>mTAND: Multi-Time Attention Networks for irregularly sampled time series.</p>
+<p>Shukla, S. N., &amp; Marlin, B. M. (2021). Multi-Time Attention Networks for
+Irregularly Sampled Time Series. ICLR 2021.</p>
+<p>This is the mTAND-Enc classifier (<code class="docutils literal notranslate"><span class="pre">enc_mtan_classif</span></code>): a learned time
+embedding, multi-time attention from the observed timestamps to a fixed grid of
+reference points, a GRU over the reference points and an MLP head. It uses the
+real timestamps: give it <code class="docutils literal notranslate"><span class="pre">X,</span> <span class="pre">_</span> <span class="pre">=</span> <span class="pre">da.irr.to_dense(concatenate_time=True)</span></code>.</p>
+<p>The module code is adapted from the authors’ implementation,
+<a class="reference external" href="https://github.com/reml-lab/mTAN">https://github.com/reml-lab/mTAN</a> (src/models.py), released under this license:</p>
+<blockquote>
+<div><p>MIT License</p>
+<p>Copyright (c) 2020 Satya Narayan Shukla</p>
+<p>Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:</p>
+<p>The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.</p>
+<p>THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</p>
+</div></blockquote>
+<p>Changes from the original module: any number of classes instead of 2; tensors
+stay on the module’s device (no round trip through the CPU); the fixed sinusoidal
+embedding is kept for completeness but the default, as in the paper’s mTAND-Enc
+runs, is the learned one. Differences in the data handling (done by
+TimeAwareTorchClassifier): values are min-max scaled with the training data only
+(the original used the whole dataset), and times are divided by the longest
+training duration (the original divided by the maximum time of each batch).</p>
+<p class="rubric">Module Attributes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.models.mtand.mtand_pipeline" title="pyrregular.models.mtand.mtand_pipeline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mtand_pipeline</span></code></a></p></td>
+<td><p>give it <code class="docutils literal notranslate"><span class="pre">to_dense(concatenate_time=True)</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Classes</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.models.mtand.MTANDClassifier" title="pyrregular.models.mtand.MTANDClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MTANDClassifier</span></code></a>([num_ref_points, nhidden, ...])</p></td>
+<td><p>mTAND-Enc with the scikit-learn API (see TimeAwareTorchClassifier).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pyrregular.models.mtand.MTANDEncoderClassifier" title="pyrregular.models.mtand.MTANDEncoderClassifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MTANDEncoderClassifier</span></code></a>(input_dim[, ...])</p></td>
+<td><p>enc_mtan_classif from the original code, for <code class="docutils literal notranslate"><span class="pre">n_classes</span></code> classes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pyrregular.models.mtand.MultiTimeAttention" title="pyrregular.models.mtand.MultiTimeAttention"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MultiTimeAttention</span></code></a>(input_dim[, nhidden, ...])</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+<dl class="py class">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MTANDClassifier">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pyrregular.models.mtand.</span></span><span class="sig-name descname"><span class="pre">MTANDClassifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">num_ref_points</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nhidden</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">embed_time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_heads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">learn_emb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_epochs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">32</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patience</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">val_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relative_time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cpu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MTANDClassifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MTANDClassifier" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TimeAwareTorchClassifier</span></code></p>
+<p>mTAND-Enc with the scikit-learn API (see TimeAwareTorchClassifier).</p>
+<p>The network follows the authors’ mTAND-Enc command for PhysioNet: 128
+reference points, 128 hidden units, time embedding of size 128, one head,
+learned time embedding. Training uses the same defaults as pyrregular’s other
+neural models (batch size 32, up to 1000 epochs, early stopping with patience
+50 on the validation loss, best epoch restored) and Adam’s usual lr 1e-3. The
+authors’ lr 1e-4 for 200 epochs suits PhysioNet’s 8000 series but stops long
+before learning on small datasets. Not tuned per dataset.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MTANDClassifier.set_score_request">
+<span class="sig-name descname"><span class="pre">set_score_request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample_weight</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'$UNCHANGED$'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#pyrregular.models.mtand.MTANDClassifier" title="pyrregular.models.mtand.MTANDClassifier"><span class="pre">MTANDClassifier</span></a></span></span><a class="headerlink" href="#pyrregular.models.mtand.MTANDClassifier.set_score_request" title="Link to this definition"></a></dt>
+<dd><p>Configure whether metadata should be requested to be passed to the <code class="docutils literal notranslate"><span class="pre">score</span></code> method.</p>
+<p>Note that this method is only relevant when this estimator is used as a
+sub-estimator within a <span class="xref std std-term">meta-estimator</span> and metadata routing is enabled
+with <code class="docutils literal notranslate"><span class="pre">enable_metadata_routing=True</span></code> (see <code class="xref py py-func docutils literal notranslate"><span class="pre">sklearn.set_config()</span></code>).
+Please check the <span class="xref std std-ref">User Guide</span> on how the routing
+mechanism works.</p>
+<p>The options for each parameter are:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">True</span></code>: metadata is requested, and passed to <code class="docutils literal notranslate"><span class="pre">score</span></code> if provided. The request is ignored if metadata is not provided.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">False</span></code>: metadata is not requested and the meta-estimator will not pass it to <code class="docutils literal notranslate"><span class="pre">score</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">None</span></code>: metadata is not requested, and the meta-estimator will raise an error if the user provides it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">str</span></code>: metadata should be passed to the meta-estimator with this given alias instead of the original name.</p></li>
+</ul>
+<p>The default (<code class="docutils literal notranslate"><span class="pre">sklearn.utils.metadata_routing.UNCHANGED</span></code>) retains the
+existing request. This allows you to change the request for some
+parameters and not others.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.3.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sample_weight</strong> (<em>str</em><em>, </em><em>True</em><em>, </em><em>False</em><em>, or </em><em>None</em><em>,                     </em><em>default=sklearn.utils.metadata_routing.UNCHANGED</em>) – Metadata routing for <code class="docutils literal notranslate"><span class="pre">sample_weight</span></code> parameter in <code class="docutils literal notranslate"><span class="pre">score</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>self</strong> – The updated object.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>object</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MTANDEncoderClassifier">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pyrregular.models.mtand.</span></span><span class="sig-name descname"><span class="pre">MTANDEncoderClassifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_classes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_ref_points</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nhidden</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">embed_time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_heads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">learn_emb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">freq</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MTANDEncoderClassifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MTANDEncoderClassifier" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></p>
+<p>enc_mtan_classif from the original code, for <code class="docutils literal notranslate"><span class="pre">n_classes</span></code> classes.</p>
+<p><code class="docutils literal notranslate"><span class="pre">x</span></code>: (batch, n_steps, 2 * input_dim), values then observation mask.
+<code class="docutils literal notranslate"><span class="pre">t</span></code>: (batch, n_steps), times scaled to about [0, 1].</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MTANDEncoderClassifier.forward">
+<span class="sig-name descname"><span class="pre">forward</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MTANDEncoderClassifier.forward"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MTANDEncoderClassifier.forward" title="Link to this definition"></a></dt>
+<dd><p>Define the computation performed at every call.</p>
+<p>Should be overridden by all subclasses.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Although the recipe for forward pass needs to be defined within
+this function, one should call the <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code> instance afterwards
+instead of this since the former takes care of running the
+registered hooks while the latter silently ignores them.</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MTANDEncoderClassifier.learn_time_embedding">
+<span class="sig-name descname"><span class="pre">learn_time_embedding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MTANDEncoderClassifier.learn_time_embedding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MTANDEncoderClassifier.learn_time_embedding" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MTANDEncoderClassifier.time_embedding">
+<span class="sig-name descname"><span class="pre">time_embedding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pos</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d_model</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MTANDEncoderClassifier.time_embedding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MTANDEncoderClassifier.time_embedding" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MultiTimeAttention">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pyrregular.models.mtand.</span></span><span class="sig-name descname"><span class="pre">MultiTimeAttention</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nhidden</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">embed_time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_heads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MultiTimeAttention"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MultiTimeAttention" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MultiTimeAttention.attention">
+<span class="sig-name descname"><span class="pre">attention</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MultiTimeAttention.attention"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MultiTimeAttention.attention" title="Link to this definition"></a></dt>
+<dd><p>Scaled dot-product attention, separately for every input channel.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.MultiTimeAttention.forward">
+<span class="sig-name descname"><span class="pre">forward</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pyrregular/models/mtand.html#MultiTimeAttention.forward"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pyrregular.models.mtand.MultiTimeAttention.forward" title="Link to this definition"></a></dt>
+<dd><p>Define the computation performed at every call.</p>
+<p>Should be overridden by all subclasses.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Although the recipe for forward pass needs to be defined within
+this function, one should call the <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code> instance afterwards
+instead of this since the former takes care of running the
+registered hooks while the latter silently ignores them.</p>
+</div>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pyrregular.models.mtand.mtand_pipeline">
+<span class="sig-prename descclassname"><span class="pre">pyrregular.models.mtand.</span></span><span class="sig-name descname"><span class="pre">mtand_pipeline</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">MTANDClassifier()</span></em><a class="headerlink" href="#pyrregular.models.mtand.mtand_pipeline" title="Link to this definition"></a></dt>
+<dd><p>give it
+<code class="docutils literal notranslate"><span class="pre">to_dense(concatenate_time=True)</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>This pipeline applies mTAND-Enc. It needs the times</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pyrregular.models.lgbm.html" class="btn btn-neutral float-left" title="pyrregular.models.lgbm" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="pyrregular.models.ncde.html" class="btn btn-neutral float-right" title="pyrregular.models.ncde" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Francesco Spinnato, Cristiano Landi.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

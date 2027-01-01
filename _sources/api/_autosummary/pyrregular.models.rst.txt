@@ -20,9 +20,13 @@ pyrregular.models
    aeon_borf
    borf
    brits
+   gru_simple
    grud
+   grud_time
+   ipnet
    knn
    lgbm
+   mtand
    ncde
    nodes
    raindrop
@@ -30,6 +34,10 @@ pyrregular.models
    rifc
    rocket
    saits
+   sampling_stats
+   seft
+   summary_stats
    svm
    timesnet
    torch_dataloader
+   transformer_time
